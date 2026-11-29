@@ -496,6 +496,15 @@ tr.go{cursor:pointer}
 .card .tip .tline.zone b{color:var(--sea)}
 .tblwrap th:last-child,.tblwrap td:last-child{padding-inline:2px 4px}
 </style>
+<style>
+/* tip box under the map: two short lines so the map stays big; tap to open all (29 Nov 2026) */
+.card .tip{position:relative;cursor:pointer;padding-right:22px}
+.card .tip::after{content:"▾";position:absolute;right:7px;top:3px;font-size:12px;color:var(--sea)}
+.card .tip.open::after{content:"▴"}
+.card .tip:not(.open)>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tip:not(.open)>*:nth-child(n+3){display:none}
+#sTot .rel{font:800 18px var(--f-num);color:var(--ink2)}
+</style>
 <header class="top gut">
   <div class="toprow">
     <div class="lead">
@@ -773,6 +782,7 @@ function checks(n,h){const g=G[n],reg=H18[n-1][0]-2,inZ=p=>!!p&&dm(g,p[0],p[1],g
   if(at==null&&h.putts!=null)at=strokes(h);
   const sc=holeScore(h);return{reg,at,z1:at==null?null:at<=reg,z2:sc==null||at==null?null:sc-at<=3};}
 const mark=v=>v==null?"·":v?"✓":"✗";
+const rel=d=>d>0?"+"+d:""+d;   // score against par: +1, +2, 0, -1
 function save(){state.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}queueSync();recordHistory();}
 /* round history (13 Nov 2026): every round with a score is kept on this phone, with golfer and caddy, so the best golfer/caddy pairing shows up */
 const HKEY="caddy-history-v1";
@@ -1704,7 +1714,7 @@ function aimText(n,b,r,pat){
     out.push("Hari ini miss ke "+SIDE[pat.bias]+" ("+pat.n+"x): "+(risk&&risk.danger===safe?"tetap bidik tengah, jangan kompensasi ke arah "+risk.what+".":"geser bidikan ±10 m ke "+SIDE[safe]+"."));}
   if(pat.bench.size)out.push([...pat.bench].join(", ")+" diistirahatkan: sudah 2x miss hari ini.");
   return out.join("<br>");}
-let bubbleHTML="",resHTML="",onLabel="ON!",penOpen=false,picked=null,clubSel=null,catTip="",catClosed="";
+let tipOpen=false,bubbleHTML="",resHTML="",onLabel="ON!",penOpen=false,picked=null,clubSel=null,catTip="",catClosed="";
 const TIPS={L:"Bola miss kiri: ambil jalur keluar paling lebar ke fairway, bukan langsung ke green. Pilih loft yang cukup untuk lewat rintangan.",
   R:"Bola miss kanan: ambil jalur keluar paling lebar ke fairway, bukan langsung ke green. Pilih loft yang cukup untuk lewat rintangan.",
   duff:"Setelah grounded: bola sedikit ke belakang dari tengah stance, berat 60% di kaki depan, turunkan tangan duluan sebelum kepala stik.",
@@ -1720,7 +1730,7 @@ const shotName=s=>s===0?"Tee off":(s+1)+(["th","st","nd","rd"][(s+1)%10>3||Math.
 const pickName=()=>picked.v==="pen"?PENS.find(x=>x[0]===picked.p)[1]:STATUS.find(x=>x[0]===picked.v)[1];
 function render(){bubbleHTML="";resHTML="";catTip="";
   const n=cur+1,h=peek(n),hd=H18[cur],g=G[n],b=ballOf(n),t=totals(),sc=holeScore(h),s=strokes(h);
-  chipEls.forEach((c,i)=>{const v=holeScore(peek(i+1));c.className="chip"+(i===cur?" on":"")+(v!=null?(v<=holeTarget(i)?" ok":" bad"):"");c.querySelector("span").textContent=v??"";});
+  chipEls.forEach((c,i)=>{const v=holeScore(peek(i+1));c.className="chip"+(i===cur?" on":"")+(v!=null?(v<=holeTarget(i)?" ok":" bad"):"");c.querySelector("span").textContent=v==null?"":rel(v-H18[i][0]);});
   let html='<div class="status"><div>Hole '+n+' <span class="sub">· Par '+hd[0]+' · SI '+hd[1]+'</span><!--TG--></div><!--GD--></div>';
   if(sc!=null&&!sim){rec=null;
     html+='<div class="done"><small>Hole '+n+' selesai</small><div class="sc"><button class="step" data-act="minus" type="button" aria-label="Kurangi skor">−</button><b class="'+(sc<=holeTarget(cur)?"ok":"bad")+'">'+sc+'</b><button class="step" data-act="plus" type="button" aria-label="Tambah skor">+</button></div>'+
@@ -1750,8 +1760,8 @@ function render(){bubbleHTML="";resHTML="";catTip="";
         :'<button class="recbtn" data-act="record" type="button" aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
     {const c=checks(n,h),D=dm(g,b[0],b[1],g.pin[0],g.pin[1]),left=c.reg-s;
-      bubbleHTML='<div class="tline zone"><b>'+(c.at==null?'Game 1':'Game 1 '+mark(c.z1)+' · Game 2')+':</b> '+(c.at==null?(left>0?'masuk ≤'+ZONE+' m dari bendera dalam '+left+' pukulan lagi (maju '+m0(Math.max(0,D-ZONE))+' m).':'zona lewat. Masuk ≤'+ZONE+' m dulu dengan aman, jangan kejar.')
-        :'selesai dalam 3 dari sini (sisa '+Math.max(0,c.at+3-s)+'): chip on, 2 putt.')+'</div>'+bubbleHTML;}
+      bubbleHTML='<div class="tline zone"><b>'+(c.at==null?'Game 1':'Game 1 '+mark(c.z1)+' · Game 2')+':</b> '+(c.at==null?(left>0?'≤'+ZONE+' m dari bendera dalam '+left+' pukulan (maju '+m0(Math.max(0,D-ZONE))+' m).':'zona lewat. Masuk ≤'+ZONE+' m dulu dengan aman, jangan kejar.')
+        :'selesai ≤3 dari sini (sisa '+Math.max(0,c.at+3-s)+'): chip on, 2 putt.')+'</div>'+bubbleHTML;}
     if(!putt&&!rec.short){const sh=SHAPES[shape],safe=!sh.k||!!rec.gap||aimFor(n,b,rec.T).ok;
       bubbleHTML+='<div class="tline"><b>'+shape[0].toUpperCase()+shape.slice(1)+':</b> '+(!sh.k?'bidik langsung ke target.':safe?'mulai bola ke '+sh.aim+' target (titik AIM), bola belok ke '+sh.go+'.':'<span class="warn">jangan bidik ke bunker/air.</span> Bidik lebih dekat ke '+(rec.kind==="green"?"tengah green":"target")+' (titik AIM), bola belok ke '+sh.go+' dan tetap ON. Yang penting ON, bukan dekat bendera.')+'</div>';}
     if(sim)html+='<div class="simnote">Ketuk peta untuk mencoba posisi bola. Skor ronde tetap sama.</div>';
@@ -1769,7 +1779,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     if(catTip)rot.push('<span class="tcatx"><b>'+catTip.replace(/^<b>([^<]*)<\/b>/,"$1</b> ")+'</span>');
     catTip="";   // shown in the box, not on the map
     if(rot.length)bubbleHTML+='<div class="tline tcat" id="tipRot"><img alt="" src="'+$("cat").querySelector("img").src+'"><span class="rotbox">'+rot.map((m,i)=>'<span class="rotm'+(i?'':' on')+'">'+m+'</span>').join("")+'</span></div>';
-    html+='<div class="tip">'+bubbleHTML+slopeLegend(n)+'</div>';
+    html+='<div class="tip'+(tipOpen?" open":"")+'" title="Ketuk untuk lihat semua tips">'+bubbleHTML+slopeLegend(n)+'</div>';
     tipRotate(rot);
     html+='<div class="foot">'+
       '<span class="note">'+(note||"")+'</span></div>';
@@ -1797,6 +1807,7 @@ function undo(){const h=hole(cur+1);note="";picked=null;clubSel=null;
   save();render();}
 $("greenBtn").addEventListener("click",ev=>onAct(ev));$("puttPop").addEventListener("click",ev=>onAct(ev));$("resbar").addEventListener("click",ev=>onAct(ev));
 $("card").addEventListener("click",ev=>onAct(ev));
+$("card").addEventListener("click",ev=>{const t=ev.target.closest(".tip");if(!t)return;tipOpen=!tipOpen;t.classList.toggle("open",tipOpen);});
 $("card").addEventListener("change",ev=>{if(ev.target.dataset.act!=="club")return;const v=ev.target.value;clubSel=rec.c&&v===scClub(rec)?null:v;render();});
 function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;const a=bt.dataset.act,h=hole(cur+1);
   if(a==="pick"){const v=bt.dataset.v,p=bt.dataset.p||"";picked=isPicked(v,p)?null:{v,p};render();}
@@ -1861,13 +1872,13 @@ function renderCard(){
   const tb=$("tbody");tb.textContent="";
   const row=(cells,cl,click)=>{const tr=document.createElement("tr");if(cl)tr.className=cl;cells.forEach(([v,c])=>{const td=document.createElement("td");td.textContent=v;if(c)td.className=c;tr.appendChild(td);});if(click)tr.addEventListener("click",click);tb.appendChild(tr);};
   const why={},put=k=>{why[k]=(why[k]||0)+1;};let dbl=0;
-  const part=(a,b,label)=>{let p=0,s=0,n=0,pu=0,pe=0,du=0,ck=0;for(let i=a;i<b;i++){const hd=H18[i],h=peek(i+1),v=holeScore(h),st=holeStats(h);p+=hd[0];
-      const c=checks(i+1,h);if(v!=null){s+=v;n++;pu+=h.putts;pe+=st.pen;du+=st.duff;ck+=!!c.z1+!!c.z2;
+  const part=(a,b,label)=>{let p=0,s=0,n=0,pu=0,pe=0,du=0,ck=0,pp=0;for(let i=a;i<b;i++){const hd=H18[i],h=peek(i+1),v=holeScore(h),st=holeStats(h);p+=hd[0];
+      const c=checks(i+1,h);if(v!=null){s+=v;n++;pp+=hd[0];pu+=h.putts;pe+=st.pen;du+=st.duff;ck+=!!c.z1+!!c.z2;
         if(v>=hd[0]+2){dbl++;let any=0;if(st.pen){put("Penalti");any=1;}if(h.putts>=3){put("3 putt");any=1;}if(st.duff){put("Grounded / top");any=1;}if(st.chip>=2){put("Chip 2x");any=1;}if(st.lr>=2){put("Miss kiri/kanan");any=1;}if(!any)put("Lain-lain");}}
-      row([[""+(i+1)],[""+hd[0]],[v??"–","s "+(v==null?"":v<=holeTarget(i)?"ok":"bad")],[v!=null?""+h.putts:"–"],[v!=null?""+st.pen:"–"],[v!=null?""+st.duff:"–"],[v!=null?mark(c.z1)+mark(c.z2):"–"]],"go",()=>{closeCard();go(i);});}
-    row([[label],[""+p],[n?""+s:"–"],[n?""+pu:"–"],[n?""+pe:"–"],[n?""+du:"–"],[n?ck+"/"+2*n:"–"]],"sub");};
+      row([[""+(i+1)],[""+hd[0]],[v==null?"–":rel(v-hd[0]),"s "+(v==null?"":v<=holeTarget(i)?"ok":"bad")],[v!=null?""+h.putts:"–"],[v!=null?""+st.pen:"–"],[v!=null?""+st.duff:"–"],[v!=null?mark(c.z1)+mark(c.z2):"–"]],"go",()=>{closeCard();go(i);});}
+    row([[label],[""+p],[n?rel(s-pp):"–"],[n?""+pu:"–"],[n?""+pe:"–"],[n?""+du:"–"],[n?ck+"/"+2*n:"–"]],"sub");};
   {const [a,b]=span();if(a===0)part(0,9,"OUT");if(b===18)part(9,18,"IN");}
-  const t=totals();$("sTot").textContent=t.n?t.tot:"–";
+  const t=totals();{const [a,b]=span();let pp=0;for(let i=a;i<b;i++)if(holeScore(peek(i+1))!=null)pp+=H18[i][0];$("sTot").innerHTML=t.n?t.tot+' <small class="rel">'+rel(t.tot-pp)+'</small>':"–";}
   $("sProj").textContent=t.proj;$("sProj").className=t.n?(t.proj<=roundGoal()?"ok":"bad"):"";
   $("sBank").textContent=t.n?sgn(t.bank):"–";$("sBank").className=t.n?(t.bank>=0?"ok":"bad"):"";
   $("strokeBudget").textContent=budgetText(t);
