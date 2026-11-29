@@ -470,6 +470,26 @@ tr.go{cursor:pointer}
 .start .opts button,.antri,#antriBtn{min-height:40px}.start .stcopy{font-size:12px}.stcopy a{padding:14px 4px}
 .recbtn small,.shapebtn small,.antri span,.sl .sno,#stTee.many button small{font-size:12px}
 </style>
+<style>
+/* club picker and the shot-status ring around the ball (29 Nov 2026) */
+.shot.dialed{grid-template-columns:1fr auto;padding:6px 6px 6px 10px}
+.club.pick{position:relative;display:block}
+.club.pick .caret{font-size:14px;margin-left:3px;color:var(--sea)}
+.club.pick select{position:absolute;inset:-6px;opacity:0;width:calc(100% + 12px);font-size:16px}
+.club.pick .chg{display:block;font:700 11.5px var(--f-body);color:var(--sea);margin-top:2px}
+.dial{position:relative;width:186px;height:176px;flex:none}
+.dial::before{content:"";position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px dashed rgba(11,94,138,.4)}
+.dial .recbtn{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px}
+.dial .recbtn small.good{color:var(--good)}
+.dial .d{position:absolute;min-height:40px;padding:0 6px;border:2px solid var(--ink);border-radius:20px;background:var(--paper);color:var(--ink);
+  font:800 13.5px var(--f-num);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.dial .d.sel{background:var(--ink);color:#fff}
+.dial .n,.dial .s{left:50%;width:96px;margin-left:-48px}.dial .n{top:0}.dial .s{bottom:0}
+.dial .w,.dial .e{top:50%;width:54px;margin-top:-20px;padding:0}.dial .w{left:0}.dial .e{right:0}
+.dial .pen{width:46px;padding:0;border-color:var(--red);color:var(--red);background:var(--redbg);font-size:11.5px;border-radius:12px}
+.dial .pen.sel{background:var(--red);color:#fff}
+.dial .tl{left:0;top:0}.dial .tr{right:0;top:0}.dial .br{right:0;bottom:0;width:52px}
+</style>
 <header class="top gut">
   <div class="toprow">
     <div class="lead">
@@ -1609,7 +1629,7 @@ $("qrisImg").addEventListener("error",qrisCheck);$("qrisImg").addEventListener("
 /* ---------- first-time guide (13 Nov 2026): 5 steps on the play screen, once; again from the menu ---------- */
 const GUIDE=[
  [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Kotak putih = jarak ke target. Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM."],
- [".rescard","Setelah memukul, pilih hasilnya","Tap STRAIGHT kalau lurus, KIRI/KANAN kalau melenceng, GROUNDED atau TOPPING kalau pukulan gagal, PENALTI kalau OB atau masuk air."],
+ [".dial","Setelah memukul, pilih hasilnya","Status melingkar di sekitar bola: DRAW kiri, FADE kanan, TOPPING atas, GROUNDED bawah, OB/AIR/PENALTI di sudut. Lurus? Langsung ketuk bola. Pakai stik lain? Ketuk nama stik."],
  [".recbtn","Lalu tap bola untuk mencatat","Bola di peta pindah ke titik rencana. Kalau bola aslinya di tempat lain, tap peta di posisi bola sebenarnya. Salah catat? Tekan Mulligan di atas peta."],
  [".map","Di green: pilih jumlah putt","Begitu bola di green, pilih 1, 2, 3 atau 4+ putt. Skor hole tersimpan, lalu lanjut ke hole berikutnya."],
  [".brandrow","Kartu skor dan menu","LIHAT SKOR untuk kartu skor dan bagikan ke WhatsApp. Menu ☰ untuk jarak pukulan, warna tee, riwayat ronde, suara dan cara pakai ini."]];
@@ -1670,7 +1690,7 @@ function aimText(n,b,r,pat){
     out.push("Hari ini miss ke "+SIDE[pat.bias]+" ("+pat.n+"x): "+(risk&&risk.danger===safe?"tetap bidik tengah, jangan kompensasi ke arah "+risk.what+".":"geser bidikan ±10 m ke "+SIDE[safe]+"."));}
   if(pat.bench.size)out.push([...pat.bench].join(", ")+" diistirahatkan: sudah 2x miss hari ini.");
   return out.join("<br>");}
-let bubbleHTML="",resHTML="",onLabel="ON!",penOpen=false,picked=null,catTip="",catClosed="";
+let bubbleHTML="",resHTML="",onLabel="ON!",penOpen=false,picked=null,clubSel=null,catTip="",catClosed="";
 const TIPS={L:"Bola miss kiri: ambil jalur keluar paling lebar ke fairway, bukan langsung ke green. Pilih loft yang cukup untuk lewat rintangan.",
   R:"Bola miss kanan: ambil jalur keluar paling lebar ke fairway, bukan langsung ke green. Pilih loft yang cukup untuk lewat rintangan.",
   duff:"Setelah grounded: bola sedikit ke belakang dari tengah stance, berat 60% di kaki depan, turunkan tangan duluan sebelum kepala stik.",
@@ -1680,7 +1700,7 @@ const TIPS={L:"Bola miss kiri: ambil jalur keluar paling lebar ke fairway, bukan
   lob:"Ada rintangan di depan: pakai SW, buka sedikit face, ayun pelan tapi selesai. Mendaratkan bola langsung di green.",
   pitch:"Pitch: berat di kaki depan, ayunan setengah dengan tempo sama, mendarat di sepertiga depan green.",
   sand:"Keluar bunker: buka face, kaki dibenamkan, pukul pasir 3 cm di belakang bola dan follow through penuh."};   // picked: the status chosen for this swing, logged by Record
-const STATUS=[["ok","Straight","good"],["L","◀ Kiri",""],["R","Kanan ▶",""],["duff","Grounded",""],["top","Topping",""]],PENS=[["ob","OB"],["air","Air"],["pen","Penalti"]];
+const STATUS=[["ok","Straight","good"],["L","Draw",""],["R","Fade",""],["duff","Grounded",""],["top","Topping",""]],PENS=[["ob","OB"],["air","Air"],["pen","Penalti"]];
 const isPicked=(v,p)=>!!picked&&picked.v===v&&(picked.p||"")===p;
 const shotName=s=>s===0?"Tee off":(s+1)+(["th","st","nd","rd"][(s+1)%10>3||Math.floor((s+1)%100/10)===1?0:(s+1)%10])+" shot";   // Tee off, 2nd shot, 3rd shot, 4th shot ...
 const pickName=()=>picked.v==="pen"?PENS.find(x=>x[0]===picked.p)[1]:STATUS.find(x=>x[0]===picked.v)[1];
@@ -1711,18 +1731,21 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     html=html.replace("<!--TG-->",' <span class="tbadge'+(over>0?" bad":"")+'">Target <b>'+tg+'</b></span>');
     const distHTML='<div class="dist"><b>'+m0(putt?rec.D:rec.d)+'</b><small>'+(putt?"m ke lubang":"m ke target")+'</small>'+(putt?"":'<span class="dtg">'+tgtText(rec)+'</span>')+'</div>';
     html+=teeOpt+'<div class="call"><!--LEFT-->'+
-      '<div class="shot"><div class="sl"><span class="sno">Pukulan ke-'+(s+1)+'</span><div class="club'+(rec.c&&clubName(scClub(rec)).length>10?" long":"")+'">'+(putt?"PUTT":rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+'</div><div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
+      '<div class="shot"><div class="sl"><span class="sno">Pukulan ke-'+(s+1)+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div><div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
       '<div class="sr">'+(sim?"":putt?'<div class="puttc" role="group" aria-label="Jumlah putt"><small>Putt</small><div>'+[1,2,3,4].map(p=>'<button data-act="putt" data-v="'+p+'" type="button">'+p+(p===4?"+":"")+'</button>').join("")+'</div></div>'
-        :'<button class="recbtn" data-act="record" type="button"'+(picked?"":" disabled")+'><span class="ballname">'+shotName(s)+'</span>'+(picked?'<small>'+pickName()+'</small>':'<small>pilih status</small>')+'</button>')+'</div><!--IN--></div></div>';
+        :'<button class="recbtn" data-act="record" type="button" aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
     if(!putt&&!rec.short){const sh=SHAPES[shape],safe=!sh.k||!!rec.gap||aimFor(n,b,rec.T).ok;
       bubbleHTML+='<div class="tline"><b>'+shape[0].toUpperCase()+shape.slice(1)+':</b> '+(!sh.k?'bidik langsung ke target.':safe?'mulai bola ke '+sh.aim+' target (titik AIM), bola belok ke '+sh.go+'.':'<span class="warn">jangan bidik ke bunker/air.</span> Bidik lebih dekat ke '+(rec.kind==="green"?"tengah green":"target")+' (titik AIM), bola belok ke '+sh.go+' dan tetap ON. Yang penting ON, bukan dekat bendera.')+'</div>';}
     if(sim)html+='<div class="simnote">Ketuk peta untuk mencoba posisi bola. Skor ronde tetap sama.</div>';
-    resHTML=sim||putt?"":'<div class="sthead">Status<br>pukulan</div>'+(STATUS.map(([v,t,cl])=>'<button class="'+cl+(isPicked(v,"")?" sel":"")+'" data-act="pick" data-v="'+v+'" type="button" aria-pressed="'+isPicked(v,"")+'">'+t+'</button>').join("")+
-      '<button class="pen" data-act="penmenu" type="button" aria-expanded="'+penOpen+'">Penalti '+(penOpen?"▴":"▾")+'</button>'+
-      (penOpen?PENS.map(([k,t])=>'<button class="pen sub'+(isPicked("pen",k)?" sel":"")+'" data-act="pick" data-v="pen" data-p="'+k+'" type="button" aria-pressed="'+isPicked("pen",k)+'">'+t+'</button>').join(""):""));
-    /* layout (15 Nov 2026): shot + ball first, the shot-status menu after it inside the same yellow frame (one activity); the distance moves onto the map */
-    if(resHTML){html=html.replace("<!--LEFT-->","").replace('<div class="call">','<div class="call one">').replace('<div class="shot">','<div class="shot withres">').replace("<!--IN-->",'<div class="rescard" role="group" aria-label="Hasil pukulan">'+resHTML.replace("<br>"," ")+'</div>');resHTML=distHTML;}
+    /* shot status as a ring around the ball (29 Nov 2026), right-handed: draw left, fade right, topping above, grounded below,
+       penalties in the corners. The ball in the middle records the shot; with nothing picked it records Straight. */
+    if(!sim&&!putt){const d=(v,p,t,c)=>'<button class="d '+c+(isPicked(v,p)?" sel":"")+'" data-act="pick" data-v="'+v+'"'+(p?' data-p="'+p+'"':'')+' type="button" aria-pressed="'+isPicked(v,p)+'">'+t+'</button>';
+      const ball=html.slice(html.indexOf('<button class="recbtn"'),html.indexOf('</button>',html.indexOf('<button class="recbtn"'))+9);
+      html=html.replace('<div class="sr">'+ball+'</div>',"").replace("<!--LEFT-->","").replace('<div class="call">','<div class="call one">').replace('<div class="shot">','<div class="shot dialed">')
+        .replace("<!--IN-->",'<div class="dial" role="group" aria-label="Status pukulan">'+d("top","","Topping","n")+d("L","","Draw","w")+d("R","","Fade","e")+d("duff","","Grounded","s")+
+          d("pen","ob","OB","pen tl")+d("pen","air","Air","pen tr")+d("pen","pen","Penalti","pen br")+ball+'</div>');
+      resHTML=distHTML;}
     else html=html.replace("<!--LEFT-->",distHTML);
     onLabel=(s+1)+" ON!";
     const rot=[];if(recover&&!putt)rot.push('<span class="treset"><b>Reset · napas dulu</b> '+RESET[last.r]+'</span>');
@@ -1742,8 +1765,8 @@ function render(){bubbleHTML="";resHTML="";catTip="";
 
 /* ---------- actions ---------- */
 const clampB=(g,p)=>[Math.min(1070,Math.max(10,m0(p[0]))),Math.min(g.bot-2,Math.max(g.top+2,m0(p[1])))];
-function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
-  h.log.push(Object.assign({r,c:rec.c?rec.c.club:"",s:rec.short?1:0,b},pk?{p:pk}:{}));
+function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null;const used=clubSel;clubSel=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
+  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b},pk?{p:pk}:{}));
   const L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L];let nb=b;note="";
   if(r==="ok")nb=T.slice();
   else if(r==="duff"){const f=Math.min(L,Math.max(.25*L,5*g.scale));nb=[b[0]+u[0]*f,b[1]+u[1]*f];}
@@ -1751,15 +1774,16 @@ function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null
   else if(r==="L"||r==="R"){const lat=Math.min(30,Math.max(8,L/g.scale*.15))*g.scale*(r==="R"?1:-1);nb=[b[0]+u[0]*L*.9-u[1]*lat,b[1]+u[1]*L*.9+u[0]*lat];}
   else note=pk==="ob"?"OB +1. Pukul ulang dari posisi tadi.":pk==="air"?"Air +1. Ketuk peta di titik drop dekat air.":"Penalti +1. Ketuk peta di titik drop.";   // OB keeps the ball where it was hit
   h.ball=clampB(g,nb);save();render();}
-function undo(){const h=hole(cur+1);note="";picked=null;
+function undo(){const h=hole(cur+1);note="";picked=null;clubSel=null;
   if(h.putts!=null){h.putts=null;h.adj=0;}
   else{const e=h.log.pop();if(e)h.ball=e.b;if(h.on>strokes(h))delete h.on;}
   save();render();}
 $("greenBtn").addEventListener("click",ev=>onAct(ev));$("puttPop").addEventListener("click",ev=>onAct(ev));$("resbar").addEventListener("click",ev=>onAct(ev));
 $("card").addEventListener("click",ev=>onAct(ev));
+$("card").addEventListener("change",ev=>{if(ev.target.dataset.act!=="club")return;const v=ev.target.value;clubSel=rec.c&&v===scClub(rec)?null:v;render();});
 function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;const a=bt.dataset.act,h=hole(cur+1);
   if(a==="pick"){const v=bt.dataset.v,p=bt.dataset.p||"";picked=isPicked(v,p)?null:{v,p};render();}
-  else if(a==="record"){if(picked&&SOUND&&rec.c)clubSound(rec.c.club,rec.short);if(picked)logShot(picked.v,picked.p||undefined);}
+  else if(a==="record"){const cl=clubSel||(rec.c&&rec.c.club);if(SOUND&&cl)clubSound(cl,rec.short);logShot(picked?picked.v:"ok",picked&&picked.p||undefined);}
   else if(a==="penmenu"){penOpen=!penOpen;render();}
   else if(a==="teeopt"){h.agr=+bt.dataset.v;save();render();}
   else if(a==="putt"){if(SOUND&&+bt.dataset.v>0)puttSound();h.putts=+bt.dataset.v;note="";save();render();if(cur+1===9||cur+1===18)askSave("h"+(cur+1),"9 hole selesai! Masuk dengan nomor HP atau Gmail supaya skor dan statistik pukulan ronde ini tersimpan.");}
@@ -1806,7 +1830,7 @@ $("shapeBtn").addEventListener("click",()=>shapeMenu($("shapeList").hidden));
 showShape();
 H18.forEach((h,i)=>{const c=document.createElement("button");c.type="button";c.className="chip";c.innerHTML="<b>"+(i+1)+"</b><span></span>";
   c.addEventListener("click",()=>go(i));$(i<9?"front":"back").appendChild(c);chipEls.push(c);});
-function go(i){loadFW(i);cur=i;note="";penOpen=false;picked=null;VB=null;zoomOverride=null;manualVB=null;const g=G[i+1];
+function go(i){loadFW(i);cur=i;note="";penOpen=false;picked=null;clubSel=null;VB=null;zoomOverride=null;manualVB=null;const g=G[i+1];
   map.setAttribute("viewBox","0 "+g.top+" 1080 "+(g.bot-g.top));const mi=$("mapImg"),mp=C.maps[i];mi.setAttribute("href",mp.src);mi.setAttribute("x",mp.x);mi.setAttribute("width",mp.w);mi.setAttribute("y",g.top);mi.setAttribute("height",g.bot-g.top);
   render();
   if(location.hash!=="#h"+(i+1))history.replaceState(null,"","#h"+(i+1));}
