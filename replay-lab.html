@@ -32,6 +32,14 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .end p{margin:6px 0 0;color:#e2e8f2;font-weight:600;font-size:14px}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#c9d2e3;background:#19462a}
 .loading[hidden]{display:none}
+.lock{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(12,22,45,.94);text-align:center}
+.lock[hidden]{display:none}
+.lock form{max-width:320px;width:100%}
+.lock h2{margin:0 0 6px;font:800 28px/1 var(--f-num);text-transform:uppercase;color:var(--gold)}
+.lock p{margin:0 0 14px;color:#e2e8f2;font-size:15px}
+.lock input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font:700 20px var(--f-body);text-transform:uppercase;text-align:center}
+.lock button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font:800 19px var(--f-num);text-transform:uppercase;cursor:pointer}
+.lock .msg{min-height:22px;margin:10px 0 0;font-weight:700;color:#ffb4a8}
 .ctrl{display:flex;align-items:center;gap:10px;margin-top:10px}
 .ctrl button{min-height:48px;min-width:132px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font:800 19px var(--f-num);text-transform:uppercase;cursor:pointer}
 .ctrl input{flex:1;height:44px;accent-color:var(--gold)}
@@ -49,6 +57,13 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
     <div class="shot" id="shot"></div>
     <div class="end" id="end"><b>PAR</b><p id="endP"></p></div>
     <div class="loading" id="loading">Memuat hole 10…</div>
+    <div class="lock" id="lock" hidden><form id="lockForm">
+      <h2>3D untuk member</h2>
+      <p>Masukkan kode voucher dari pembayaran member untuk membuka replay 3D.</p>
+      <input id="vcode" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kode voucher" placeholder="KODE VOUCHER" required>
+      <button type="submit" id="vbtn">Buka 3D</button>
+      <p class="msg" id="vmsg" role="status"></p>
+    </form></div>
   </div>
   <div class="ctrl"><button type="button" id="play">Putar ulang</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Geser waktu replay"></div>
   <p class="note">Prototype untuk membandingkan 2D dan 3D. Pukulan di sini disimulasikan, bukan data ronde asli. Tinggi bola digambar dari jenis stick; kontur 3D dari DEMNAS BIG, dibesarkan 2×.</p>
@@ -223,9 +238,23 @@ size();addEventListener("resize",()=>{size();jump=true;});
 $("loading").hidden=true;
 document.querySelector(".tabs").addEventListener("click",async e=>{const b=e.target.closest("[data-v]");if(!b||b.dataset.v===view)return;
   view=b.dataset.v;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("c2").hidden=view!=="2d";$("c3").hidden=view!=="3d";
+  $("c2").hidden=view!=="2d";$("c3").hidden=view!=="3d";$("lock").hidden=true;
+  if(view==="3d"&&!member()){$("lock").hidden=false;$("vcode").focus();return;}
+  await open3();});
+async function open3(){
   if(view==="3d"&&!r3){$("loading").textContent="Memuat 3D…";$("loading").hidden=false;try{r3=await make3();}catch(err){$("loading").textContent="3D tidak bisa dimuat di HP ini: "+err.message;return;}$("loading").hidden=true;}
-  t=0;playing=true;jump=true;});
+  t=0;playing=true;jump=true;}
+/* member voucher: checked by api/voucher.php, then remembered on this phone */
+const MEMBER_KEY="parkutut-member-v1";
+function member(){try{return !!JSON.parse(localStorage.getItem(MEMBER_KEY)||"null")?.code;}catch{return false;}}
+$("lockForm").addEventListener("submit",async e=>{e.preventDefault();const code=$("vcode").value.trim().toUpperCase();if(!code)return;
+  $("vbtn").disabled=true;$("vmsg").textContent="Memeriksa…";
+  try{const r=await fetch("api/voucher.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})}).then(r=>r.json());
+    if(!r.valid){$("vmsg").textContent="Kode voucher tidak dikenal.";return;}
+    try{localStorage.setItem(MEMBER_KEY,JSON.stringify({code,at:new Date().toISOString()}));}catch{}
+    $("lock").hidden=true;$("vmsg").textContent="";await open3();
+  }catch(err){$("vmsg").textContent="Tidak bisa memeriksa kode. Cek koneksi lalu coba lagi.";}
+  finally{$("vbtn").disabled=false;}});
 $("play").addEventListener("click",()=>{if(t>=TOTAL){t=0;jump=true;playing=true;}else playing=!playing;});
 $("scrub").addEventListener("input",()=>{t=$("scrub").value/1000*TOTAL;playing=false;jump=true;});
 function frame(now){const dt=Math.min(100,now-last);last=now;if(playing){t+=dt;if(t>=TOTAL){t=TOTAL;playing=false;}}
