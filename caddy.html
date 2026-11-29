@@ -519,6 +519,11 @@ tr.go{cursor:pointer}
 .lietag{display:inline-block;margin-top:3px;min-height:30px;padding:0 10px;border-radius:15px;border:2px solid var(--good);background:var(--goodbg);color:var(--good);font:800 12.5px var(--f-num);letter-spacing:.04em;text-transform:uppercase}
 .lietag.rough{border-color:#8a6d2b;background:#f3ead2;color:#6b5320}.lietag.bunker{border-color:#b8501f;background:#fde7df;color:#9a3f17}
 .lietag.tee{border-color:var(--line);background:var(--paper);color:var(--ink2)}
+.penbtn{display:block;margin-top:5px;min-height:30px;padding:0 10px;border-radius:15px;border:2px solid var(--red);background:var(--redbg);color:var(--red);font:800 12.5px var(--f-num);letter-spacing:.04em;text-transform:uppercase}
+.penbtn.sel{background:var(--red);color:#fff}
+.penrow{display:flex;gap:4px;margin-top:4px}
+.penrow button{min-height:34px;padding:0 8px;border-radius:10px;border:2px solid var(--red);background:var(--paper);color:var(--red);font:800 12px var(--f-num);text-transform:uppercase}
+.penrow button.sel{background:var(--red);color:#fff}
 .zbtn.gpsbtn{background:var(--paper);border-color:var(--sea);color:var(--sea)}
 </style>
 <header class="top gut">
@@ -814,7 +819,7 @@ const rel=d=>d>0?"+"+d:""+d;
    long-left 8%, long-right 6.2%). A guide for choosing a club, not this golfer's own pattern. */
 const HCP=()=>BRK>=100?24:BRK>=90?16:8;
 const LIES={tee:"Tee box",fairway:"Fairway",rough:"Rough",bunker:"Bunker"};
-const lieAuto=(n,b)=>!peek(n).log.length?"tee":codeAt(G[n],b[0],b[1])===1?"bunker":fwAt(n,b[0],b[1])===false?"rough":"fairway";
+const lieAuto=(n,b)=>!peek(n).log.length||dm(G[n],b[0],b[1],teeOf(n)[0],teeOf(n)[1])<5?"tee":codeAt(G[n],b[0],b[1])===1?"bunker":fwAt(n,b[0],b[1])===false?"rough":"fairway";
 const lieNow=(n,b)=>lieAuto(n,b)==="tee"?"tee":lieSel||lieAuto(n,b);
 const lerp=(pts,x)=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const [a,p]=pts[i-1],[c,q]=pts[i];return p+(q-p)*(x-a)/(c-a);}
   const [a,p]=pts[pts.length-2],[c,q]=pts[pts.length-1];return q+(q-p)*(x-c)/(c-a);};
@@ -1812,7 +1817,9 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     html=html.replace("<!--TG-->",' <span class="tbadge'+(over>0?" bad":"")+'">Target <b>'+tg+'</b></span>');
     const distHTML='<div class="dist"><b>'+m0(putt?rec.D:rec.d)+'</b><small>'+(putt?"m ke lubang":"m ke target")+'</small>'+(putt?"":'<span class="dtg">'+tgtText(rec)+'</span>')+'</div>';
     html+=teeOpt+'<div class="call"><!--LEFT-->'+
-      '<div class="shot"><div class="sl"><span class="sno">Pukulan ke-'+(s+1)+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div>'+(sim||putt?"":(L=>'<button class="lietag '+L+'" data-act="lie" type="button"'+(L==="tee"?" disabled":"")+' aria-label="Lie bola: '+LIES[L]+(L==="tee"?"":", ketuk untuk ganti")+'">'+LIES[L]+(L==="tee"?"":" ▾")+'</button>')(lieNow(n,b)))+'<div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
+      '<div class="shot"><div class="sl"><span class="sno">Pukulan ke-'+(s+1)+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div>'+(sim||putt?"":(L=>'<button class="lietag '+L+'" data-act="lie" type="button"'+(L==="tee"?" disabled":"")+' aria-label="Lie bola: '+LIES[L]+(L==="tee"?"":", ketuk untuk ganti")+'">'+LIES[L]+(L==="tee"?"":" ▾")+'</button>')(lieNow(n,b))+
+        '<button class="penbtn'+(picked&&picked.v==="pen"?" sel":"")+'" data-act="penmenu" type="button" aria-expanded="'+penOpen+'">'+(picked&&picked.v==="pen"?pickName():"Penalti")+' '+(penOpen?"▴":"▾")+'</button>'+
+        (penOpen?'<div class="penrow" role="group" aria-label="Penalti">'+PENS.map(([k,t])=>'<button class="'+(isPicked("pen",k)?"sel":"")+'" data-act="pick" data-v="pen" data-p="'+k+'" type="button" aria-pressed="'+isPicked("pen",k)+'">'+t+'</button>').join("")+'</div>':""))+'<div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
       '<div class="sr">'+(sim?"":putt?'<div class="puttc" role="group" aria-label="Jumlah putt"><small>Putt</small><div>'+[1,2,3,4].map(p=>'<button data-act="putt" data-v="'+p+'" type="button">'+p+(p===4?"+":"")+'</button>').join("")+'</div></div>'
         :'<button class="recbtn" data-act="record" type="button" aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
@@ -1827,8 +1834,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     if(!sim&&!putt){const d=(v,p,t,c)=>'<button class="d '+c+(isPicked(v,p)?" sel":"")+'" data-act="pick" data-v="'+v+'"'+(p?' data-p="'+p+'"':'')+' type="button" aria-pressed="'+isPicked(v,p)+'">'+t+'</button>';
       const ball=html.slice(html.indexOf('<button class="recbtn"'),html.indexOf('</button>',html.indexOf('<button class="recbtn"'))+9);
       html=html.replace('<div class="sr">'+ball+'</div>',"").replace("<!--LEFT-->","").replace('<div class="call">','<div class="call one">').replace('<div class="shot">','<div class="shot dialed">')
-        .replace("<!--IN-->",'<div class="dial" role="group" aria-label="Status pukulan">'+d("top","","Topping","n")+d("L","","Draw","w")+d("R","","Fade","e")+d("duff","","Grounded","s")+
-          d("pen","ob","OB","pen tl")+d("pen","air","Air","pen tr")+d("pen","pen","Penalti","pen br")+(h.log.length?'<button class="d mul bl" data-act="mul" type="button" aria-label="Mulligan: batalkan pukulan terakhir">↶ Mulligan</button>':"")+ball+'</div>');
+        .replace("<!--IN-->",'<div class="dial" role="group" aria-label="Status pukulan">'+d("top","","Topping","n")+d("L","","Draw","w")+d("R","","Fade","e")+d("duff","","Grounded","s")+(h.log.length?'<button class="d mul bl" data-act="mul" type="button" aria-label="Mulligan: batalkan pukulan terakhir">↶ Mulligan</button>':"")+ball+'</div>');
       resHTML=distHTML;}
     else html=html.replace("<!--LEFT-->",distHTML);
     onLabel=(s+1)+" ON!";
@@ -1868,7 +1874,7 @@ $("card").addEventListener("click",ev=>onAct(ev));
 $("card").addEventListener("click",ev=>{const t=ev.target.closest(".tip");if(!t)return;tipOpen=!tipOpen;t.classList.toggle("open",tipOpen);});
 $("card").addEventListener("change",ev=>{if(ev.target.dataset.act!=="club")return;const v=ev.target.value;clubSel=rec.c&&v===scClub(rec)?null:v;render();});
 function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;const a=bt.dataset.act,h=hole(cur+1);
-  if(a==="pick"){const v=bt.dataset.v,p=bt.dataset.p||"";picked=isPicked(v,p)?null:{v,p};render();}
+  if(a==="pick"){const v=bt.dataset.v,p=bt.dataset.p||"";picked=isPicked(v,p)?null:{v,p};if(v==="pen")penOpen=false;render();}
   else if(a==="record"){const cl=clubSel||(rec.c&&rec.c.club);if(SOUND&&cl)clubSound(cl,rec.short);logShot(picked?picked.v:"ok",picked&&picked.p||undefined);}
   else if(a==="mul"){undo();}
   else if(a==="lie"){const o=["fairway","rough","bunker"],L=lieNow(cur+1,ballOf(cur+1));lieSel=o[(o.indexOf(L)+1)%3];render();}
