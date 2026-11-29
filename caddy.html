@@ -504,6 +504,14 @@ tr.go{cursor:pointer}
 .card .tip:not(.open)>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .tip:not(.open)>*:nth-child(n+3){display:none}
 #sTot .rel{font:800 18px var(--f-num);color:var(--ink2)}
+/* smaller status ring (29 Nov 2026): 172x146 instead of 186x176, so the map gets the room */
+.dial{width:172px;height:146px}
+.dial::before{width:112px;height:112px;margin:-56px 0 0 -56px}
+.dial .recbtn{width:58px;height:58px;margin:-29px 0 0 -29px}.dial .recbtn .ballname{font-size:12.5px}.dial .recbtn small{font-size:10.5px}
+.dial .d{min-height:34px;height:34px;font-size:12.5px;border-radius:17px}
+.dial .n,.dial .s{width:80px;margin-left:-40px}
+.dial .w,.dial .e{width:50px;margin-top:-17px}
+.dial .pen{width:40px;font-size:10.5px;border-radius:10px}.dial .br{width:46px}
 </style>
 <header class="top gut">
   <div class="toprow">
