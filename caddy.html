@@ -512,6 +512,8 @@ tr.go{cursor:pointer}
 .dial .n,.dial .s{width:80px;margin-left:-40px}
 .dial .w,.dial .e{width:50px;margin-top:-17px}
 .dial .pen{width:40px;font-size:10.5px;border-radius:10px}.dial .br{width:46px}
+.dial .n,.dial .s{width:74px;margin-left:-37px}
+.dial .mul{left:0;bottom:0;width:48px;padding:0;font-size:10px;border-radius:10px;border-color:var(--sea);color:var(--sea);white-space:normal;line-height:1}
 </style>
 <header class="top gut">
   <div class="toprow">
@@ -1779,7 +1781,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
       const ball=html.slice(html.indexOf('<button class="recbtn"'),html.indexOf('</button>',html.indexOf('<button class="recbtn"'))+9);
       html=html.replace('<div class="sr">'+ball+'</div>',"").replace("<!--LEFT-->","").replace('<div class="call">','<div class="call one">').replace('<div class="shot">','<div class="shot dialed">')
         .replace("<!--IN-->",'<div class="dial" role="group" aria-label="Status pukulan">'+d("top","","Topping","n")+d("L","","Draw","w")+d("R","","Fade","e")+d("duff","","Grounded","s")+
-          d("pen","ob","OB","pen tl")+d("pen","air","Air","pen tr")+d("pen","pen","Penalti","pen br")+ball+'</div>');
+          d("pen","ob","OB","pen tl")+d("pen","air","Air","pen tr")+d("pen","pen","Penalti","pen br")+(h.log.length?'<button class="d mul bl" data-act="mul" type="button" aria-label="Mulligan: batalkan pukulan terakhir">↶ Mulligan</button>':"")+ball+'</div>');
       resHTML=distHTML;}
     else html=html.replace("<!--LEFT-->",distHTML);
     onLabel=(s+1)+" ON!";
@@ -1793,7 +1795,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
       '<span class="note">'+(note||"")+'</span></div>';
   }
   $("card").innerHTML=html;$("resbar").innerHTML=resHTML;$("resbar").classList.toggle("swap",resHTML.startsWith('<div class="dist'));
-  $("mulBtn").hidden=sim||!(h.log.length||h.putts!=null);
+  $("mulBtn").hidden=sim||!(h.log.length||h.putts!=null)||!!$("card").querySelector(".dial .mul");   // in the ring when the ring is shown
   $("antriBtn").hidden=sim||h.log.length>0||h.putts!=null||sc!=null;
   document.querySelector(".map").classList.toggle("has-antri",!$("antriBtn").hidden);   // status panel stays below the cat   // mulligan = take the last shot (or the putts) back
   drawMap(n,b);}
@@ -1820,6 +1822,7 @@ $("card").addEventListener("change",ev=>{if(ev.target.dataset.act!=="club")retur
 function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;const a=bt.dataset.act,h=hole(cur+1);
   if(a==="pick"){const v=bt.dataset.v,p=bt.dataset.p||"";picked=isPicked(v,p)?null:{v,p};render();}
   else if(a==="record"){const cl=clubSel||(rec.c&&rec.c.club);if(SOUND&&cl)clubSound(cl,rec.short);logShot(picked?picked.v:"ok",picked&&picked.p||undefined);}
+  else if(a==="mul"){undo();}
   else if(a==="penmenu"){penOpen=!penOpen;render();}
   else if(a==="teeopt"){h.agr=+bt.dataset.v;save();render();}
   else if(a==="putt"){if(SOUND&&+bt.dataset.v>0)puttSound();h.putts=+bt.dataset.v;note="";save();render();if(cur+1===9||cur+1===18)askSave("h"+(cur+1),"9 hole selesai! Masuk dengan nomor HP atau Gmail supaya skor dan statistik pukulan ronde ini tersimpan.");}
