@@ -516,6 +516,9 @@ tr.go{cursor:pointer}
 .dial .mul{left:0;bottom:0;width:48px;padding:0;font-size:10px;border-radius:10px;border-color:var(--sea);color:var(--sea);white-space:normal;line-height:1}
 </style>
 <style>
+.lietag{display:inline-block;margin-top:3px;min-height:30px;padding:0 10px;border-radius:15px;border:2px solid var(--good);background:var(--goodbg);color:var(--good);font:800 12.5px var(--f-num);letter-spacing:.04em;text-transform:uppercase}
+.lietag.rough{border-color:#8a6d2b;background:#f3ead2;color:#6b5320}.lietag.bunker{border-color:#b8501f;background:#fde7df;color:#9a3f17}
+.lietag.tee{border-color:var(--line);background:var(--paper);color:var(--ink2)}
 .zbtn.gpsbtn{background:var(--paper);border-color:var(--sea);color:var(--sea)}
 </style>
 <header class="top gut">
@@ -810,6 +813,9 @@ const rel=d=>d>0?"+"+d:""+d;
    tilted 20 deg so the short end points right and the long end left (Shot Scope inside 150 yd: short-right 19%, short-left 17.4%,
    long-left 8%, long-right 6.2%). A guide for choosing a club, not this golfer's own pattern. */
 const HCP=()=>BRK>=100?24:BRK>=90?16:8;
+const LIES={tee:"Tee box",fairway:"Fairway",rough:"Rough",bunker:"Bunker"};
+const lieAuto=(n,b)=>!peek(n).log.length?"tee":codeAt(G[n],b[0],b[1])===1?"bunker":fwAt(n,b[0],b[1])===false?"rough":"fairway";
+const lieNow=(n,b)=>lieAuto(n,b)==="tee"?"tee":lieSel||lieAuto(n,b);
 const lerp=(pts,x)=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const [a,p]=pts[i-1],[c,q]=pts[i];return p+(q-p)*(x-a)/(c-a);}
   const [a,p]=pts[pts.length-2],[c,q]=pts[pts.length-1];return q+(q-p)*(x-c)/(c-a);};
 const SHORT_ALL=[[0,.19],[5,.34],[10,.36],[15,.49],[20,.55],[25,.65]],SHORT_200=[[0,.30],[5,.50],[10,.51],[15,.70],[20,.77],[25,.94]];   // short% minus long%
@@ -1482,11 +1488,11 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
     if(SHAPES[shape].k&&Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3)h+='<line x1="'+b[0]+'" y1="'+b[1]+'" x2="'+c.aim[0].toFixed(1)+'" y2="'+c.aim[1].toFixed(1)+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(4)+' '+zx(8)+'" stroke-linecap="round"/><circle cx="'+c.aim[0].toFixed(1)+'" cy="'+c.aim[1].toFixed(1)+'" r="'+zx(11)+'" fill="none" stroke="#fff" stroke-width="'+zx(4)+'"/>';   // start line: aim here
     if(SHAPES[shape].k)h+='<text class="rgi"'+fs(20)+' x="'+c.aim[0].toFixed(1)+'" y="'+(c.aim[1]-(Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3?24:40)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(6)+'" paint-order="stroke">AIM</text>';
     if((rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50){const cr=rec.c&&carryOf(rec.c.club),D=clubSel&&cr?rec.d*carryOf(clubSel)/cr:rec.d,
-        T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],lie=!peek(n).log.length?"fairway":codeAt(g,b[0],b[1])===1?"bunker":fwAt(n,b[0],b[1])===false?"rough":"fairway",o=missOval(b,T2,D,lie);
+        T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],lie=lieNow(n,b),o=missOval(b,T2,D,lie);
       {const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
         h+=E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';}
       h+=
-        '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie!=="fairway"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
+        '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
     h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(7)+'"/>';
     const dz=elevationChange(n,b);
     const txt=m0(rec.d)+" m"+(dz?" · "+(dz>0?"↑":"↓")+Math.abs(dz)+" m":""),w=(26+txt.length*18)*Z,ct=clubTxt(rec.c);   // distance tag left of the landing spot, club and power under it
@@ -1765,7 +1771,7 @@ function aimText(n,b,r,pat){
     out.push("Hari ini miss ke "+SIDE[pat.bias]+" ("+pat.n+"x): "+(risk&&risk.danger===safe?"tetap bidik tengah, jangan kompensasi ke arah "+risk.what+".":"geser bidikan ±10 m ke "+SIDE[safe]+"."));}
   if(pat.bench.size)out.push([...pat.bench].join(", ")+" diistirahatkan: sudah 2x miss hari ini.");
   return out.join("<br>");}
-let tipOpen=false,bubbleHTML="",resHTML="",onLabel="ON!",penOpen=false,picked=null,clubSel=null,catTip="",catClosed="";
+let tipOpen=false,bubbleHTML="",resHTML="",onLabel="ON!",penOpen=false,picked=null,clubSel=null,lieSel=null,catTip="",catClosed="";
 const TIPS={L:"Bola miss kiri: ambil jalur keluar paling lebar ke fairway, bukan langsung ke green. Pilih loft yang cukup untuk lewat rintangan.",
   R:"Bola miss kanan: ambil jalur keluar paling lebar ke fairway, bukan langsung ke green. Pilih loft yang cukup untuk lewat rintangan.",
   duff:"Setelah grounded: bola sedikit ke belakang dari tengah stance, berat 60% di kaki depan, turunkan tangan duluan sebelum kepala stik.",
@@ -1806,7 +1812,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     html=html.replace("<!--TG-->",' <span class="tbadge'+(over>0?" bad":"")+'">Target <b>'+tg+'</b></span>');
     const distHTML='<div class="dist"><b>'+m0(putt?rec.D:rec.d)+'</b><small>'+(putt?"m ke lubang":"m ke target")+'</small>'+(putt?"":'<span class="dtg">'+tgtText(rec)+'</span>')+'</div>';
     html+=teeOpt+'<div class="call"><!--LEFT-->'+
-      '<div class="shot"><div class="sl"><span class="sno">Pukulan ke-'+(s+1)+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div><div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
+      '<div class="shot"><div class="sl"><span class="sno">Pukulan ke-'+(s+1)+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div>'+(sim||putt?"":(L=>'<button class="lietag '+L+'" data-act="lie" type="button"'+(L==="tee"?" disabled":"")+' aria-label="Lie bola: '+LIES[L]+(L==="tee"?"":", ketuk untuk ganti")+'">'+LIES[L]+(L==="tee"?"":" ▾")+'</button>')(lieNow(n,b)))+'<div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
       '<div class="sr">'+(sim?"":putt?'<div class="puttc" role="group" aria-label="Jumlah putt"><small>Putt</small><div>'+[1,2,3,4].map(p=>'<button data-act="putt" data-v="'+p+'" type="button">'+p+(p===4?"+":"")+'</button>').join("")+'</div></div>'
         :'<button class="recbtn" data-act="record" type="button" aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
@@ -1844,8 +1850,8 @@ function render(){bubbleHTML="";resHTML="";catTip="";
 
 /* ---------- actions ---------- */
 const clampB=(g,p)=>[Math.min(1070,Math.max(10,m0(p[0]))),Math.min(g.bot-2,Math.max(g.top+2,m0(p[1])))];
-function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null;const used=clubSel;clubSel=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
-  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b},pk?{p:pk}:{},h.gps&&h.gps.b[0]===b[0]&&h.gps.b[1]===b[1]?{gps:[h.gps.ll[0],h.gps.ll[1],h.gps.acc]}:{}));delete h.gps;
+function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null;const used=clubSel,lieUsed=lieNow(cur+1,ballOf(cur+1));clubSel=null;lieSel=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
+  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b,l:lieUsed},pk?{p:pk}:{},h.gps&&h.gps.b[0]===b[0]&&h.gps.b[1]===b[1]?{gps:[h.gps.ll[0],h.gps.ll[1],h.gps.acc]}:{}));delete h.gps;
   const L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L];let nb=b;note="";
   if(r==="ok")nb=T.slice();
   else if(r==="duff"){const f=Math.min(L,Math.max(.25*L,5*g.scale));nb=[b[0]+u[0]*f,b[1]+u[1]*f];}
@@ -1853,7 +1859,7 @@ function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null
   else if(r==="L"||r==="R"){const lat=Math.min(30,Math.max(8,L/g.scale*.15))*g.scale*(r==="R"?1:-1);nb=[b[0]+u[0]*L*.9-u[1]*lat,b[1]+u[1]*L*.9+u[0]*lat];}
   else note=pk==="ob"?"OB +1. Pukul ulang dari posisi tadi.":pk==="air"?"Air +1. Ketuk peta di titik drop dekat air.":"Penalti +1. Ketuk peta di titik drop.";   // OB keeps the ball where it was hit
   h.ball=clampB(g,nb);save();render();}
-function undo(){const h=hole(cur+1);note="";picked=null;clubSel=null;
+function undo(){const h=hole(cur+1);note="";picked=null;clubSel=null;lieSel=null;
   if(h.putts!=null){h.putts=null;h.adj=0;}
   else{const e=h.log.pop();if(e)h.ball=e.b;if(h.on>strokes(h))delete h.on;}
   save();render();}
@@ -1865,6 +1871,7 @@ function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;const 
   if(a==="pick"){const v=bt.dataset.v,p=bt.dataset.p||"";picked=isPicked(v,p)?null:{v,p};render();}
   else if(a==="record"){const cl=clubSel||(rec.c&&rec.c.club);if(SOUND&&cl)clubSound(cl,rec.short);logShot(picked?picked.v:"ok",picked&&picked.p||undefined);}
   else if(a==="mul"){undo();}
+  else if(a==="lie"){const o=["fairway","rough","bunker"],L=lieNow(cur+1,ballOf(cur+1));lieSel=o[(o.indexOf(L)+1)%3];render();}
   else if(a==="penmenu"){penOpen=!penOpen;render();}
   else if(a==="teeopt"){h.agr=+bt.dataset.v;save();render();}
   else if(a==="putt"){if(SOUND&&+bt.dataset.v>0)puttSound();h.putts=+bt.dataset.v;note="";save();render();if(cur+1===9||cur+1===18)askSave("h"+(cur+1),"9 hole selesai! Masuk dengan nomor HP atau Gmail supaya skor dan statistik pukulan ronde ini tersimpan.");}
@@ -1897,7 +1904,7 @@ map.addEventListener("click",ev=>{if(dragged){dragged=false;return;}const n=cur+
   const h=hole(n);if(h.putts!=null)return;
   if(!h.log.length){note="Pukulan pertama selalu dari tee box. Posisi bola bisa dikoreksi setelah Record.";render();return;}
   const p=map.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(map.getScreenCTM().inverse());
-  h.ball=clampB(g,[q.x,q.y]);note="";save();render();});
+  h.ball=clampB(g,[q.x,q.y]);lieSel=null;note="";save();render();});
 
 window.addEventListener("resize",()=>{VB=null;manualVB=null;drawMap(cur+1,ballOf(cur+1));});
 $("simBtn").addEventListener("click",()=>{sim=!sim;simBall={};picked=null;penOpen=false;$("simBtn").setAttribute("aria-pressed",sim);$("simBtn").textContent=sim?"Simulasi ON":"Simulasi";render();});
@@ -1907,7 +1914,7 @@ $("gpsBtn").addEventListener("click",()=>{const n=cur+1,bt=$("gpsBtn");bt.disabl
   navigator.geolocation.getCurrentPosition(pos=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";
     const g=G[n],h=hole(n),ll=[pos.coords.latitude,pos.coords.longitude],acc=Math.round(pos.coords.accuracy||0),p=ll2px(n,ll),toPin=dm(g,p[0],p[1],g.pin[0],g.pin[1]);
     if(p[0]<0||p[0]>1080||p[1]<g.top-20||p[1]>g.bot+20||toPin>700){note="GPS kamu di luar hole "+n+". Ketuk peta di posisi bola.";render();return;}
-    h.ball=clampB(g,p);h.gps={ll,acc,b:h.ball.slice()};note="Posisi GPS dipakai (±"+acc+" m)."+(acc>20?" Sinyal lemah, cek titik bola di peta.":"");save();render();},
+    h.ball=clampB(g,p);lieSel=null;h.gps={ll,acc,b:h.ball.slice()};note="Posisi GPS dipakai (±"+acc+" m)."+(acc>20?" Sinyal lemah, cek titik bola di peta.":"");save();render();},
    err=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";note=err.code===1?"Izin lokasi ditolak. Aktifkan lokasi untuk parkutut.com di pengaturan browser.":"GPS belum dapat sinyal. Coba lagi atau ketuk peta.";render();},
    {enableHighAccuracy:true,timeout:15000,maximumAge:0});});
 $("zoomBtn").addEventListener("click",()=>{zoomOverride=$("zoomBtn").textContent==="Zoom";manualVB=null;drawMap(cur+1,ballOf(cur+1));});
@@ -1919,7 +1926,7 @@ $("shapeBtn").addEventListener("click",()=>shapeMenu($("shapeList").hidden));
 showShape();
 H18.forEach((h,i)=>{const c=document.createElement("button");c.type="button";c.className="chip";c.innerHTML="<b>"+(i+1)+"</b><span></span>";
   c.addEventListener("click",()=>go(i));$(i<9?"front":"back").appendChild(c);chipEls.push(c);});
-function go(i){loadFW(i);cur=i;note="";penOpen=false;picked=null;clubSel=null;VB=null;zoomOverride=null;manualVB=null;const g=G[i+1];
+function go(i){loadFW(i);cur=i;note="";penOpen=false;picked=null;clubSel=null;lieSel=null;VB=null;zoomOverride=null;manualVB=null;const g=G[i+1];
   map.setAttribute("viewBox","0 "+g.top+" 1080 "+(g.bot-g.top));const mi=$("mapImg"),mp=C.maps[i];mi.setAttribute("href",mp.src);mi.setAttribute("x",mp.x);mi.setAttribute("width",mp.w);mi.setAttribute("y",g.top);mi.setAttribute("height",g.bot-g.top);
   render();
   if(location.hash!=="#h"+(i+1))history.replaceState(null,"","#h"+(i+1));}
