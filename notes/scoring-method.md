@@ -49,3 +49,8 @@ Pemain contoh: handicap 16, slice 30–35 m, kadang topping/shank. Hasil: +4 set
 - Saran pin depan: tambah satu stik, target belakang green.
 - Mode par 3 sulit (SI rendah + handicap): rencana pendek-aman.
 - Dispersi pribadi dari log status (Draw/Fade/Topping/Grounded + stik yang benar-benar dipakai) untuk menggeser titik AIM.
+
+## Sebaran approach (oval "miss HCP" di Caddy, 29 Nov 2026)
+- Shot Scope, semua lie dalam 150 yd: short-right 19%, short-left 17.4%, long-left 8%, long-right 6.2%. Kebanyakan miss pendek. https://shotscope.com/blog/practice-green/stats-and-data/hit-greens-from-150-yards/
+- Contoh mid-handicap dari 150 yd: rata-rata 138 yd, kedalaman ±13 yd, lebar ±9 yd. https://monte.golf/golf-shot-dispersion.html
+- Rumus di Caddy (handicap H dari target: Break 100 = 24, 90 = 16, 80 = 8): kedalaman 4%+0.33%H, lebar 3%+0.2%H, titik rata-rata pendek 1%+0.5%H dan kanan 0.1%H dari jarak; oval miring 20° (pendek-kanan ke panjang-kiri). Panduan umum, bukan data pemain sendiri.

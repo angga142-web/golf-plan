@@ -515,6 +515,9 @@ tr.go{cursor:pointer}
 .dial .n,.dial .s{width:74px;margin-left:-37px}
 .dial .mul{left:0;bottom:0;width:48px;padding:0;font-size:10px;border-radius:10px;border-color:var(--sea);color:var(--sea);white-space:normal;line-height:1}
 </style>
+<style>
+.zbtn.gpsbtn{background:var(--paper);border-color:var(--sea);color:var(--sea)}
+</style>
 <header class="top gut">
   <div class="toprow">
     <div class="lead">
@@ -558,6 +561,7 @@ tr.go{cursor:pointer}
   <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button></div>
   <button class="zbtn simbtn" id="simBtn" type="button" aria-pressed="false">Simulasi</button>
   <button class="zbtn mulbtn" id="mulBtn" type="button" hidden>↶ Mulligan</button>
+  <button class="zbtn mulbtn gpsbtn" id="gpsBtn" type="button" hidden>📍 Posisi GPS</button>
   <button class="gbtn" id="greenBtn" type="button" data-act="on" hidden>ON!</button>
   <div class="puttpop" id="puttPop" hidden role="group" aria-label="Jumlah putt"><button data-act="putt" data-v="1" type="button">1</button><button data-act="putt" data-v="2" type="button">2</button><button data-act="putt" data-v="3" type="button">3</button><button data-act="putt" data-v="4" type="button">4</button><button data-act="putt" data-v="5" type="button">5+</button></div>
   <div class="resbar" id="resbar" role="group" aria-label="Hasil pukulan"></div>
@@ -792,7 +796,18 @@ function checks(n,h){const g=G[n],reg=H18[n-1][0]-2,inZ=p=>!!p&&dm(g,p[0],p[1],g
   if(at==null&&h.putts!=null)at=strokes(h);
   const sc=holeScore(h);return{reg,at,z1:at==null?null:at<=reg,z2:sc==null||at==null?null:sc-at<=3};}
 const mark=v=>v==null?"·":v?"✓":"✗";
-const rel=d=>d>0?"+"+d:""+d;   // score against par: +1, +2, 0, -1
+const rel=d=>d>0?"+"+d:""+d;
+/* typical approach miss by handicap (29 Nov 2026), right-handed. Handicap from the round goal: Break 100 = 24, 90 = 16, 80 = 8.
+   Shape from amateur data: most misses are short, and short-right is the most common (Shot Scope, shots inside 150 yd:
+   short-right 19%, short-left 17.4%, long-left 8%, long-right 6.2%). Size: a mid handicapper from 150 yd averages
+   about 138 yd with roughly +-13 yd depth and +-9 yd width, so for handicap H, as a share of the distance:
+   depth 4%+0.33%H, width 3%+0.2%H, average landing short by 1%+0.5%H and right by 0.1%H; the oval tilts 20 deg so its short end
+   points right and its long end left. A guide for choosing a club, not a measured pattern of this golfer. */
+const HCP=()=>BRK>=100?24:BRK>=90?16:8;
+function missOval(b,T,D){const H=HCP(),L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L],r=[-u[1],u[0]],k=L/D;   // k: px per m
+  const f=D*(1-(1+.5*H)/100),side=D*.1*H/100,c=[b[0]+u[0]*f*k+r[0]*side*k,b[1]+u[1]*f*k+r[1]*side*k];
+  const a=20*Math.PI/180,d=[u[0]*Math.cos(a)-r[0]*Math.sin(a),u[1]*Math.cos(a)-r[1]*Math.sin(a)];
+  return{c,rx:D*(4+.33*H)/100*k,ry:D*(3+.2*H)/100*k,deg:Math.atan2(d[1],d[0])*180/Math.PI,H};}   // score against par: +1, +2, 0, -1
 function save(){state.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}queueSync();recordHistory();}
 /* round history (13 Nov 2026): every round with a score is kept on this phone, with golfer and caddy, so the best golfer/caddy pairing shows up */
 const HKEY="caddy-history-v1";
@@ -1455,6 +1470,12 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
       h+=thinLabel((end[0]+P[0])/2,(end[1]+P[1])/2,m0(dm(g,end[0],end[1],P[0],P[1]))+" m");}
     if(SHAPES[shape].k&&Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3)h+='<line x1="'+b[0]+'" y1="'+b[1]+'" x2="'+c.aim[0].toFixed(1)+'" y2="'+c.aim[1].toFixed(1)+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(4)+' '+zx(8)+'" stroke-linecap="round"/><circle cx="'+c.aim[0].toFixed(1)+'" cy="'+c.aim[1].toFixed(1)+'" r="'+zx(11)+'" fill="none" stroke="#fff" stroke-width="'+zx(4)+'"/>';   // start line: aim here
     if(SHAPES[shape].k)h+='<text class="rgi"'+fs(20)+' x="'+c.aim[0].toFixed(1)+'" y="'+(c.aim[1]-(Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3?24:40)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(6)+'" paint-order="stroke">AIM</text>';
+    if((rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50){const cr=rec.c&&carryOf(rec.c.club),D=clubSel&&cr?rec.d*carryOf(clubSel)/cr:rec.d,
+        T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],o=missOval(b,T2,D);
+      {const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
+        h+=E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';}
+      h+=
+        '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
     h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(7)+'"/>';
     const dz=elevationChange(n,b);
     const txt=m0(rec.d)+" m"+(dz?" · "+(dz>0?"↑":"↓")+Math.abs(dz)+" m":""),w=(26+txt.length*18)*Z,ct=clubTxt(rec.c);   // distance tag left of the landing spot, club and power under it
@@ -1797,13 +1818,14 @@ function render(){bubbleHTML="";resHTML="";catTip="";
   $("card").innerHTML=html;$("resbar").innerHTML=resHTML;$("resbar").classList.toggle("swap",resHTML.startsWith('<div class="dist'));
   $("mulBtn").hidden=sim||!(h.log.length||h.putts!=null)||!!$("card").querySelector(".dial .mul");   // in the ring when the ring is shown
   $("antriBtn").hidden=sim||h.log.length>0||h.putts!=null||sc!=null;
+  $("gpsBtn").hidden=sim||!h.log.length||h.putts!=null||sc!=null||!C.pxmap||!C.pxmap[n]||!navigator.geolocation;
   document.querySelector(".map").classList.toggle("has-antri",!$("antriBtn").hidden);   // status panel stays below the cat   // mulligan = take the last shot (or the putts) back
   drawMap(n,b);}
 
 /* ---------- actions ---------- */
 const clampB=(g,p)=>[Math.min(1070,Math.max(10,m0(p[0]))),Math.min(g.bot-2,Math.max(g.top+2,m0(p[1])))];
 function logShot(r,pk){zoomOverride=null;manualVB=null;penOpen=false;picked=null;const used=clubSel;clubSel=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
-  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b},pk?{p:pk}:{}));
+  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b},pk?{p:pk}:{},h.gps&&h.gps.b[0]===b[0]&&h.gps.b[1]===b[1]?{gps:[h.gps.ll[0],h.gps.ll[1],h.gps.acc]}:{}));delete h.gps;
   const L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L];let nb=b;note="";
   if(r==="ok")nb=T.slice();
   else if(r==="duff"){const f=Math.min(L,Math.max(.25*L,5*g.scale));nb=[b[0]+u[0]*f,b[1]+u[1]*f];}
@@ -1860,6 +1882,14 @@ map.addEventListener("click",ev=>{if(dragged){dragged=false;return;}const n=cur+
 window.addEventListener("resize",()=>{VB=null;manualVB=null;drawMap(cur+1,ballOf(cur+1));});
 $("simBtn").addEventListener("click",()=>{sim=!sim;simBall={};picked=null;penOpen=false;$("simBtn").setAttribute("aria-pressed",sim);$("simBtn").textContent=sim?"Simulasi ON":"Simulasi";render();});
 $("mulBtn").addEventListener("click",()=>undo());
+/* stand at the ball, tap: the ball moves to the GPS fix; the fix is kept with the next recorded shot for the replay and stats */
+$("gpsBtn").addEventListener("click",()=>{const n=cur+1,bt=$("gpsBtn");bt.disabled=true;bt.textContent="📍 Mencari…";
+  navigator.geolocation.getCurrentPosition(pos=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";
+    const g=G[n],h=hole(n),ll=[pos.coords.latitude,pos.coords.longitude],acc=Math.round(pos.coords.accuracy||0),p=ll2px(n,ll),toPin=dm(g,p[0],p[1],g.pin[0],g.pin[1]);
+    if(p[0]<0||p[0]>1080||p[1]<g.top-20||p[1]>g.bot+20||toPin>700){note="GPS kamu di luar hole "+n+". Ketuk peta di posisi bola.";render();return;}
+    h.ball=clampB(g,p);h.gps={ll,acc,b:h.ball.slice()};note="Posisi GPS dipakai (±"+acc+" m)."+(acc>20?" Sinyal lemah, cek titik bola di peta.":"");save();render();},
+   err=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";note=err.code===1?"Izin lokasi ditolak. Aktifkan lokasi untuk parkutut.com di pengaturan browser.":"GPS belum dapat sinyal. Coba lagi atau ketuk peta.";render();},
+   {enableHighAccuracy:true,timeout:15000,maximumAge:0});});
 $("zoomBtn").addEventListener("click",()=>{zoomOverride=$("zoomBtn").textContent==="Zoom";manualVB=null;drawMap(cur+1,ballOf(cur+1));});
 function showShape(){document.querySelectorAll("#shapeList button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.shape===shape));$("shapeName").textContent=shape;}
 function shapeMenu(open){$("shapeList").hidden=!open;$("shapeBtn").setAttribute("aria-expanded",String(open));}
