@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c162d">
+<meta name="theme-color" content="#fbf8f1">
 <title>Bag Saya · Parkutut</title>
 <meta name="description" content="Atur jarak carry dan sebaran tiap stick golf kamu, lalu lihat celah jarak di bag.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="parkutut-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="auth.js?v=4"></script>
+<script src="auth.js?v=5"></script>
 <script src="bag-config.js?v=1"></script>
 <script src="bag-engine.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@500;600;700;800&display=swap">
 <style>
 :root{--ink:#0c162d;--ink2:#46506a;--gold:#ffc400;--paper:#fff;--mist:#eef1f5;--line:#d3d9e2;--blue:#0047af;--good:#0b7a3a;--warn:#b45309;--bad:#b42318;
   --f-num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
@@ -71,8 +71,10 @@ dialog{border:0;border-radius:20px;padding:18px 16px;width:min(380px,calc(100vw 
 .pick button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font:800 19px var(--f-num);cursor:pointer;color:var(--ink)}
 .dbtn{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:800 18px var(--f-num);text-transform:uppercase;cursor:pointer}
 </style>
+<link rel="stylesheet" href="watercolor.css?v=1">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
 <header><a href="home.html" aria-label="Kembali ke beranda">‹ Beranda</a><h1>Bag Saya</h1><small id="who"></small></header>
 <main>
   <section class="card" aria-labelledby="lvT">

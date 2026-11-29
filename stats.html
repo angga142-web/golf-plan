@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c162d">
+<meta name="theme-color" content="#fbf8f1">
 <title>Parkutut · Statistik &amp; Latihan</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="parkutut-icon.png">
-<script src="auth.js?v=4"></script>
+<script src="auth.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@500;600;700;800&display=swap">
 <style>
 :root{--ink:#0c162d;--ink2:#46506a;--gold:#ffc400;--paper:#fff;--mist:#eef1f5;--line:#d3d9e2;--good:#0b7a3a;--goodbg:#e6f4ec;--red:#d2142d;--redbg:#fdecee;--blue:#0047af;
   --f-num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
@@ -42,8 +42,10 @@ td.ok{color:var(--good);font-weight:700}td.bad{color:var(--red);font-weight:700}
 .go{display:block;text-align:center;padding:13px;border-radius:12px;background:var(--gold);color:var(--ink);font:800 20px var(--f-num);text-transform:uppercase;text-decoration:none;border:0;width:100%;cursor:pointer}
 .sync{font-size:12px;color:var(--ink2);text-align:center;margin:0}
 </style>
+<link rel="stylesheet" href="watercolor.css?v=1">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
 <header><div class="nav"><a href="home.html">‹ Beranda</a><button type="button" id="who"></button></div><h1>Statistik &amp; Latihan</h1><p id="sub"></p></header>
 <main id="app"></main>
 <script>

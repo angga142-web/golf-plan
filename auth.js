@@ -55,26 +55,26 @@ function endGuest(){const u=user();if(u&&u.type==="guest"){wipeLocal();ls.del(UK
 async function signOut(){const u=user();if(!u)return;if(u.type==="guest")wipeLocal();else{await sync();wipeLocal();}ls.del(UKEY);remote=null;}
 
 /* ---------- the sign in sheet ---------- */
-const CSS=`.pk-bg{position:fixed;inset:0;z-index:9999;background:rgba(12,22,45,.72);display:flex;align-items:flex-end;justify-content:center;font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color:#0c162d}
-.pk-box{width:100%;max-width:440px;background:#fff;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+const CSS=`.pk-bg{position:fixed;inset:0;z-index:9999;background:rgba(18,58,79,.6);display:flex;align-items:flex-end;justify-content:center;font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;color:#123a4f}
+.pk-box{width:100%;max-width:440px;background:#fbf8f1;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
 @media(min-width:600px){.pk-bg{align-items:center}.pk-box{border-radius:20px}}
-.pk-box h2{margin:0 0 4px;font:800 26px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase}
-.pk-box p{margin:0 0 14px;color:#46506a;font-size:15px;line-height:1.4}
+.pk-box h2{margin:0 0 4px;font:400 32px/1.1 "Caveat Brush","Segoe Print",cursive;color:#0b5e8a}
+.pk-box p{margin:0 0 14px;color:#4b6470;font-size:15px;line-height:1.4}
 .pk-opts{display:grid;gap:8px}
-.pk-opts button,.pk-go{font-family:inherit;font-weight:700;font-size:17px;display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:2px solid #d3d9e2;border-radius:14px;background:#fff;color:#0c162d;cursor:pointer;text-align:left}
-.pk-opts button[aria-pressed=true]{border-color:#0c162d;background:#eef1f5}
-.pk-opts small{display:block;font-weight:500;font-size:13px;color:#46506a}
+.pk-opts button,.pk-go{font-family:inherit;font-weight:700;font-size:17px;display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:2px solid #e6dcc9;border-radius:14px;background:#fffdf8;color:#123a4f;cursor:pointer;text-align:left}
+.pk-opts button[aria-pressed=true]{border-color:#123a4f;background:#f2ecdf}
+.pk-opts small{display:block;font-weight:500;font-size:13px;color:#4b6470}
 .pk-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}
 .pk-form{margin-top:12px;display:grid;gap:8px}
-.pk-form input{font-family:inherit;font-weight:600;font-size:18px;padding:13px 14px;border:2px solid #d3d9e2;border-radius:12px;width:100%;color:#0c162d}
-.pk-form input:focus{outline:none;border-color:#0047af}
-.pk-go{justify-content:center;background:#ffc400;border-color:#ffc400;font:800 20px "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.pk-form input{font-family:inherit;font-weight:600;font-size:18px;padding:13px 14px;border:2px solid #e6dcc9;border-radius:12px;width:100%;color:#123a4f;background:#fffdf8}
+.pk-form input:focus{outline:none;border-color:#0b5e8a}
+.pk-go{justify-content:center;background:#dcf27a;border-color:#dcf27a;font:400 24px "Caveat Brush","Segoe Print",cursive}
 .pk-go:disabled{opacity:.5}
 .pk-warn{background:#fdecee;border:1px solid #f3b8c0;color:#8a0f22;border-radius:12px;padding:12px;font-size:14px;line-height:1.4}
 .pk-note{font-size:12px;color:#6b7590;margin:12px 0 0}
-.pk-err{color:#d2142d;font-weight:700;font-size:14px;min-height:1em}
-.pk-me{background:#eef1f5;border-radius:12px;padding:10px 12px}
-.pk-later{display:block;min-height:44px;padding:0 12px;margin:8px auto 0;background:none;border:0;color:#46506a;font-family:inherit;font-weight:600;font-size:15px;text-decoration:underline;cursor:pointer}`;
+.pk-err{color:#c4492b;font-weight:700;font-size:14px;min-height:1em}
+.pk-me{background:#f2ecdf;border-radius:12px;padding:10px 12px}
+.pk-later{display:block;min-height:44px;padding:0 12px;margin:8px auto 0;background:none;border:0;color:#4b6470;font-family:inherit;font-weight:600;font-size:15px;text-decoration:underline;cursor:pointer}`;
 function prompt(opt){opt=opt||{};if(document.querySelector(".pk-bg"))return;
   if(!document.getElementById("pk-css")){const st=document.createElement("style");st.id="pk-css";st.textContent=CSS;document.head.appendChild(st);}
   const bg=document.createElement("div");bg.className="pk-bg";bg.setAttribute("role","dialog");bg.setAttribute("aria-modal","true");bg.setAttribute("aria-labelledby","pk-t");
@@ -82,8 +82,8 @@ function prompt(opt){opt=opt||{};if(document.querySelector(".pk-bg"))return;
   bg.innerHTML='<div class="pk-box"><h2 id="pk-t">'+(opt.title||"Masuk ke Parkutut")+'</h2><p>'+(opt.reason||"Simpan riwayat ronde, analisa swing, dan statistik pukulan kamu.")+'</p>'
     +(g?'<p class="pk-me">Sekarang main sebagai guest <b>'+g+'</b>. Masuk dengan nomor HP atau Gmail, ronde yang sedang jalan ikut tersimpan.</p>':'')
     +'<div class="pk-opts"><button type="button" data-t="phone" aria-pressed="false"><span class="pk-ic" style="background:#0b7a3a">HP</span><span>Nomor HP<small>Contoh 0812 3456 7890</small></span></button>'
-    +'<button type="button" data-t="gmail" aria-pressed="false"><span class="pk-ic" style="background:#d2142d">G</span><span>Gmail<small>nama@gmail.com</small></span></button>'
-    +(g?'':'<button type="button" data-t="guest" aria-pressed="false"><span class="pk-ic" style="background:#46506a">?</span><span>Guest<small>Main pakai nama sementara, data tidak disimpan lama</small></span></button>')+'</div>'
+    +'<button type="button" data-t="gmail" aria-pressed="false"><span class="pk-ic" style="background:#c4492b">G</span><span>Gmail<small>nama@gmail.com</small></span></button>'
+    +(g?'':'<button type="button" data-t="guest" aria-pressed="false"><span class="pk-ic" style="background:#4b6470">?</span><span>Guest<small>Main pakai nama sementara, data tidak disimpan lama</small></span></button>')+'</div>'
     +'<div class="pk-form" id="pk-form" hidden></div>'
     +'<p class="pk-note">Belum pakai password. Nomor HP atau Gmail kamu diubah jadi kode acak sebelum dikirim, jadi tidak tersimpan di server. Pakai nomor atau Gmail milikmu sendiri.</p>'
     +(opt.closable===false?'':'<button type="button" class="pk-later">'+(opt.later||"Nanti saja")+'</button>')+'</div>';
