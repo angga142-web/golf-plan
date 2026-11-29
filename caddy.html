@@ -255,7 +255,7 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .trivia{display:flex;flex-direction:column;gap:10px}
 .trivia article{border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:#fff}
 .trivia .tag{display:inline-block;font:800 12px var(--f-num);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:6px;color:#fff;background:var(--ink2);margin-bottom:6px}
-.trivia .tag.mitos{background:var(--red)}.trivia .tag.fakta{background:var(--good)}.trivia .tag.trivia{background:#0b5e8a}.trivia .tag.aturan{background:#b07a00}
+.trivia .tag.mitos{background:var(--red)}.trivia .tag.fakta{background:var(--good)}.trivia .tag.trivia{background:#0b5e8a}.trivia .tag.aturan{background:#b07a00}.tag.data{background:#19a4ad}
 .trivia p{margin:0;font-size:15px;line-height:1.4}.trivia p+p{margin-top:6px}
 .trivia b.f{color:var(--good)}
 .triv-more{color:var(--ink);border-color:var(--ink);text-align:center}
@@ -797,17 +797,28 @@ function checks(n,h){const g=G[n],reg=H18[n-1][0]-2,inZ=p=>!!p&&dm(g,p[0],p[1],g
   const sc=holeScore(h);return{reg,at,z1:at==null?null:at<=reg,z2:sc==null||at==null?null:sc-at<=3};}
 const mark=v=>v==null?"·":v?"✓":"✗";
 const rel=d=>d>0?"+"+d:""+d;
-/* typical approach miss by handicap (29 Nov 2026), right-handed. Handicap from the round goal: Break 100 = 24, 90 = 16, 80 = 8.
-   Shape from amateur data: most misses are short, and short-right is the most common (Shot Scope, shots inside 150 yd:
-   short-right 19%, short-left 17.4%, long-left 8%, long-right 6.2%). Size: a mid handicapper from 150 yd averages
-   about 138 yd with roughly +-13 yd depth and +-9 yd width, so for handicap H, as a share of the distance:
-   depth 4%+0.33%H, width 3%+0.2%H, average landing short by 1%+0.5%H and right by 0.1%H; the oval tilts 20 deg so its short end
-   points right and its long end left. A guide for choosing a club, not a measured pattern of this golfer. */
+/* typical approach miss (29 Nov 2026), right-handed, sized from Shot Scope amateur data:
+   - average proximity (distance from the pin) by distance, from "average proximity by club" at the overall carry of each club:
+     9i 129 yd 44 ft, 8i 141 yd 48 ft, 7i 153 yd 55 ft, 6i 163 yd 67 ft, 5i 174 yd 79 ft, 4i 185 yd 85 ft; 60-100 yd from the fairway 40.4 ft.
+     Longer than 185 yd is extrapolated along the 4i-5i slope.
+   - handicap, from 60-100 yd fairway proximity: HCP 2 27 ft, 8 34, 14 40, 20 48, 26 53 (average 40.4). Handicap comes from the round goal:
+     Break 100 = 24, 90 = 16, 80 = 8.
+   - lie: rough x46.4/40.4, bunker x56.2/40.4 (60-100 yd).
+   - short vs long misses on approaches (shots over 50 yd; the >200 yd table for 200 yd and longer), handicap 0/5/10/15/20/25:
+     short 25/39/42/54/59/69%, long 6/5/6/5/4/4%; over 200 yd short 35/54/56/72/78/95%, long 5/4/5/2/1/1%.
+   The oval's average radius is that proximity R: depth 1.2R, width R/1.2, centre (short% - long%) x 0.6R short and 0.06R right,
+   tilted 20 deg so the short end points right and the long end left (Shot Scope inside 150 yd: short-right 19%, short-left 17.4%,
+   long-left 8%, long-right 6.2%). A guide for choosing a club, not this golfer's own pattern. */
 const HCP=()=>BRK>=100?24:BRK>=90?16:8;
-function missOval(b,T,D){const H=HCP(),L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L],r=[-u[1],u[0]],k=L/D;   // k: px per m
-  const f=D*(1-(1+.5*H)/100),side=D*.1*H/100,c=[b[0]+u[0]*f*k+r[0]*side*k,b[1]+u[1]*f*k+r[1]*side*k];
+const lerp=(pts,x)=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const [a,p]=pts[i-1],[c,q]=pts[i];return p+(q-p)*(x-a)/(c-a);}
+  const [a,p]=pts[pts.length-2],[c,q]=pts[pts.length-1];return q+(q-p)*(x-c)/(c-a);};
+const SHORT_ALL=[[0,.19],[5,.34],[10,.36],[15,.49],[20,.55],[25,.65]],SHORT_200=[[0,.30],[5,.50],[10,.51],[15,.70],[20,.77],[25,.94]];   // short% minus long%
+const PROX_YD=[[80,40.4],[129,44],[141,48],[153,55],[163,67],[174,79],[185,85]],PROX_HCP=[[2,27],[8,34],[14,40],[20,48],[26,53]],LIE_K={fairway:1,rough:46.4/40.4,bunker:56.2/40.4};
+function missOval(b,T,D,lie){const H=HCP(),R=lerp(PROX_YD,D/.9144)*lerp(PROX_HCP,H)/40.4*(LIE_K[lie]||1)*.3048;   // m
+  const L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L],r=[-u[1],u[0]],k=L/D;   // k: px per m
+  const sh=lerp(D>=183?SHORT_200:SHORT_ALL,H)*.6*R,c=[T[0]-u[0]*sh*k+r[0]*.06*R*k,T[1]-u[1]*sh*k+r[1]*.06*R*k];
   const a=20*Math.PI/180,d=[u[0]*Math.cos(a)-r[0]*Math.sin(a),u[1]*Math.cos(a)-r[1]*Math.sin(a)];
-  return{c,rx:D*(4+.33*H)/100*k,ry:D*(3+.2*H)/100*k,deg:Math.atan2(d[1],d[0])*180/Math.PI,H};}   // score against par: +1, +2, 0, -1
+  return{c,rx:1.2*R*k,ry:R/1.2*k,deg:Math.atan2(d[1],d[0])*180/Math.PI,H,R};}
 function save(){state.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}queueSync();recordHistory();}
 /* round history (13 Nov 2026): every round with a score is kept on this phone, with golfer and caddy, so the best golfer/caddy pairing shows up */
 const HKEY="caddy-history-v1";
@@ -1471,11 +1482,11 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
     if(SHAPES[shape].k&&Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3)h+='<line x1="'+b[0]+'" y1="'+b[1]+'" x2="'+c.aim[0].toFixed(1)+'" y2="'+c.aim[1].toFixed(1)+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(4)+' '+zx(8)+'" stroke-linecap="round"/><circle cx="'+c.aim[0].toFixed(1)+'" cy="'+c.aim[1].toFixed(1)+'" r="'+zx(11)+'" fill="none" stroke="#fff" stroke-width="'+zx(4)+'"/>';   // start line: aim here
     if(SHAPES[shape].k)h+='<text class="rgi"'+fs(20)+' x="'+c.aim[0].toFixed(1)+'" y="'+(c.aim[1]-(Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3?24:40)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(6)+'" paint-order="stroke">AIM</text>';
     if((rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50){const cr=rec.c&&carryOf(rec.c.club),D=clubSel&&cr?rec.d*carryOf(clubSel)/cr:rec.d,
-        T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],o=missOval(b,T2,D);
+        T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],lie=!peek(n).log.length?"fairway":codeAt(g,b[0],b[1])===1?"bunker":fwAt(n,b[0],b[1])===false?"rough":"fairway",o=missOval(b,T2,D,lie);
       {const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
         h+=E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';}
       h+=
-        '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
+        '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie!=="fairway"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
     h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(7)+'"/>';
     const dz=elevationChange(n,b);
     const txt=m0(rec.d)+" m"+(dz?" · "+(dz>0?"↑":"↓")+Math.abs(dz)+" m":""),w=(26+txt.length*18)*Z,ct=clubTxt(rec.c);   // distance tag left of the landing spot, club and power under it
@@ -1521,9 +1532,18 @@ const TRIVIA=[
  ["mitos","\"Golf bukan olahraga berat.\" <b class=f>Fakta:</b> jalan kaki 18 hole sekitar 8–10 km dan bisa membakar lebih dari 1.000 kalori."],
  ["fakta","Pemanasan 2 menit sebelum tee off: putar bahu, putar pinggang, ayunkan dua stik pelan-pelan. Tee shot pertama jadi lebih lancar."],
  ["fakta","Tarik napas 4 hitungan, buang 6 hitungan sebelum memukul. Napas panjang menurunkan tegang dan tempo ayunan jadi lebih stabil."],
- ["fakta","Pilih target kecil (pohon, bendera, atap), bukan \"fairway\" secara umum. Target kecil membuat miss juga lebih kecil."]];
+ ["fakta","Pilih target kecil (pohon, bendera, atap), bukan \"fairway\" secara umum. Target kecil membuat miss juga lebih kecil."],
+ ["data","Rata-rata jarak bola ke pin dari 60–90 m: dari fairway 12,3 m, dari rough 14,1 m, dari bunker 17,1 m. Main ke fairway dulu, approach-nya jadi lebih dekat. <small>(Shot Scope)</small>"],
+ ["data","Dari fairway 60–90 m, handicap 2 rata-rata berhenti 8 m dari pin, handicap 14 sekitar 12 m, handicap 26 sekitar 16 m. Untuk handicap tinggi, mendarat di green sudah bagus. <small>(Shot Scope)</small>"],
+ ["data","Rata-rata pukulan untuk selesai dari 60–90 m: dari fairway 3,8, dari rough 3,9, dari bunker 4,5. Bunker fairway rata-rata makan hampir 1 pukulan ekstra. <small>(Shot Scope)</small>"],
+ ["data","Rata-rata jarak ke pin per stik: 9 iron 13 m, 8 iron 15 m, 7 iron 17 m, 6 iron 20 m, 5 iron 24 m, 4 iron 26 m. Makin panjang stiknya, makin lebar sebarannya. <small>(Shot Scope)</small>"],
+ ["data","Peluang bola on green per stik: 9 iron 44%, 8 iron 38%, 7 iron 30%, 6 iron 25%, 5 iron 18%, 4 iron cuma 10%. Dengan iron panjang, bidik tengah green, bukan bendera. <small>(Shot Scope)</small>"],
+ ["data","Green in regulation per handicap: handicap 2 57%, handicap 8 43%, handicap 14 28%, handicap 20 21%, handicap 26 15%. Rata-rata amatir 33%, jadi miss green itu normal. <small>(Shot Scope)</small>"],
+ ["data","Amatir jauh lebih sering pendek daripada kebablasan. Approach di atas 45 m: handicap 0 pendek 25%, handicap 15 pendek 54%, handicap 25 pendek 69%, sedangkan yang kebablasan cuma 4–6%. Ragu antara dua stik? Ambil yang lebih panjang."],
+ ["data","Approach di atas 180 m, handicap 15 pendek 72% dan handicap 25 pendek 95%. Dari jauh, rencanakan bola mendarat di depan green, jangan paksa sampai bendera."],
+ ["data","Jarak rata-rata 7 iron: handicap 2 145 m, handicap 14 141 m, handicap 26 134 m. Bedanya kecil. Yang membedakan skor adalah seberapa dekat dan seberapa sering on green. <small>(Shot Scope)</small>"]];
 function shuffleTrivia(){const a=TRIVIA.map(x=>x);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
-  const lab={trivia:"Trivia",aturan:"Aturan",mitos:"Mitos vs fakta",fakta:"Tips antri"};
+  const lab={trivia:"Trivia",aturan:"Aturan",mitos:"Mitos vs fakta",fakta:"Tips antri",data:"Data golf"};
   $("triviaList").innerHTML=a.slice(0,8).map(([k,t])=>'<article><span class="tag '+k+'">'+lab[k]+'</span><p>'+t+'</p></article>').join("");}
 $("antriBtn").querySelector("img").src=$("cat").querySelector("img").src;
 $("antriBtn").addEventListener("click",()=>{shuffleTrivia();$("triviaSheet").hidden=false;$("triviaSheet").scrollTop=0;});
