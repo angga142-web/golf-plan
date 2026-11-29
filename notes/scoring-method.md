@@ -55,3 +55,48 @@ Pemain contoh: handicap 16, slice 30–35 m, kadang topping/shank. Hasil: +4 set
 - Contoh mid-handicap dari 150 yd: rata-rata 138 yd, kedalaman ±13 yd, lebar ±9 yd. https://monte.golf/golf-shot-dispersion.html
 - Rumus di Caddy (handicap H dari target: Break 100 = 24, 90 = 16, 80 = 8): kedalaman 4%+0.33%H, lebar 3%+0.2%H, titik rata-rata pendek 1%+0.5%H dan kanan 0.1%H dari jarak; oval miring 20° (pendek-kanan ke panjang-kiri). Panduan umum, bukan data pemain sendiri.
 - 29 Nov 2026, diganti ke data Shot Scope (gambar dari user): rata-rata jarak ke pin per stik (9i 44 ft … 4i 85 ft), per handicap dari fairway 60–100 yd (HCP 2 27 ft … HCP 26 53 ft), lie (fairway 40.4, rough 46.4, bunker 56.2 ft). Radius rata-rata oval = proximity itu. Geser pendek dari tabel short/long miss per handicap (dikirim user): >50 yd short 25/39/42/54/59/69%, long 6/5/6/5/4/4% untuk HCP 0/5/10/15/20/25; >200 yd short 35/54/56/72/78/95%.
+
+# Video 2: Scoring Method, front nine pemain handicap rendah (Coach Will Robbins)
+Ringkasan untuk Caddy, bukan kutipan. Pemain contoh: ~3–5 handicap, jago di range, berantakan di turnamen (43 di front nine). Cerita intinya: tegang membuat pemain mikir teknik, padahal yang dibutuhkan justru target.
+
+## Dua game, diulang (sama seperti video 1)
+- Game 1: masuk ≤100 yd (≈90 m) dalam regulasi (par 5: 3, par 4: 2, par 3: 1). Game 2: selesai ≤3 dari situ. Dua centang = bogey paling jelek. Satu ✗ = double. Target level 1: 36 centang = tidak ada double.
+- Level lanjut: masuk ≤50 m, ≤25 m, lalu on green dalam regulasi. Pro rata-rata cuma ~13 green per ronde, jadi realistis.
+- Setelah ✗, hole berikut jangan agresif (par 3 200 yd: cukup ke sekitar green, cari par/bogey).
+
+## "Keep the ball in play" ≠ selalu layup
+- Untuk pemain jauh dan fairway sangat lebar, driver bisa jadi pilihan paling aman: miss ke rough/junk pun masih bisa wedge ke green. Layup 5 iron di par 5 pendek dengan fairway lebar justru salah.
+- Patokannya: seberapa jauh bisa maju dan tetap punya pukulan bagus berikutnya, bukan pilih stik paling pendek.
+- Hole buta atau sempit: pakai stik yang pasti in play (contoh: 3 iron 230 m). Siapkan satu "stik aman" untuk hari ketika driver kacau.
+- Kalau sedang tidak memukul bagus, kalibrasi: ganti stik/target supaya tetap bisa skor.
+
+## Target dan shot shape (inti video)
+- Selalu spesifik: satu pohon (bukan sekelompok pohon), ujung atap rumah, tiang listrik, tepi bunker. "Pilih sesuatu lebih baik daripada tidak memilih."
+- Tentukan shape: mulai di mana, belok ke mana, terbang tinggi/rendah. Contoh: "mulai kanan bendera, draw ke kiri bendera, rendah".
+- Kuasai satu sisi lapangan: bidik supaya miss tipikalmu (pull/hook atau fade) masih di area lebar, buang sisi lainnya.
+- Makin tegang, makin fokus ke target, bukan ke teknik. Pukulan recovery dari pohon sering bagus justru karena tidak sempat mikir teknik.
+- Di bawah tekanan: bola rendah + draw kecil lebih terkendali daripada bola tinggi yang terus terbang.
+- Rasakan impact dan shape, bukan posisi top backswing. Latihan ayun = rehearsal shape, lalu commit.
+- Jangan bawa pelajaran swing minggu lalu ke turnamen. Main dengan swing hari ini.
+
+## Komitmen dan tempo
+- Ambil keputusan spesifik lalu commit, anggap hipotesis: "9 iron 170 m". Kalau ternyata 160 m, itu data, bukan kegagalan.
+- Jangan "menunggu ronde datang sendiri". Rencanakan tiap hole sejak tee pertama.
+- Deliberate, bukan buru-buru: lihat target, visualisasi, baru pukul.
+- Bicara ke diri sendiri untuk masuk ke pukulan, bukan keluar dari pukulan.
+
+## Pemanasan dan latihan
+- Pemanasan sebelum turnamen: cari tahu miss hari ini dengan target kecil di range, lalu kalibrasi. Bukan latihan teknik.
+- Latihan di range harus pakai target sempit (contoh: "bagus di range" tapi cuma 2 dari 10 fairway). Latihan terlalu bebas tidak tahan tekanan.
+- Saat main jelek, cari tahu kenapa (kurang tidur, habis les swing, lapangan baru, angin), jangan anggap kebetulan.
+
+## Emosi
+- "Golf bukan mental, tapi emosional": cemas, takut hasil jelek, berharap tidak salah → main terburuk. Arah yang salah: makin teknik, makin keras berusaha, makin khawatir.
+- Satu pukulan bagus yang sesuai target mengembalikan ritme dan menurunkan tegang.
+
+## Ide untuk Caddy dari video 2 (belum dibuat)
+- Setelah ✗ (double), tampilkan rencana "hole aman" untuk hole berikutnya.
+- Di kotak tips: satu baris "Target spesifik + shape" (contoh: "mulai di pohon kanan, draw ke tengah"), memakai titik AIM yang sudah ada.
+- Mode "hari jelek": kalau 2+ penalti/miss besar dari tee, sarankan stik aman dari tee (bukan driver) untuk sisa ronde.
+- Driver tetap disarankan di hole dengan landing area lebar walau target Break 90/100.
+- Pengingat pemanasan sebelum tee off: 10 bola dengan target kecil, catat miss hari ini.
