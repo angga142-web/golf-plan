@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c162d">
+<meta name="theme-color" content="#fbf8f1">
 <title>Parkutut · Golf bareng Parkutut Caddy</title>
 <meta name="description" content="Parkutut: caddy golf di HP, quiz short game, dan analisa swing dari video.">
 <link rel="icon" href="icon-192.png">
@@ -13,50 +13,68 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@500;600;700&family=Fredoka:wght@600;700&display=swap">
 <style>
-:root{--ink:#0c162d;--ink2:#46506a;--gold:#ffc400;--paper:#fff;--mist:#eef1f5;--line:#d3d9e2;--blue:#0047af;--good:#0b7a3a;
+/* Watercolour theme. From the palette: --sea, --lagoon, --mint, --lime, --sand.
+   Added to fit: --ink (deep sea text), --paper (warm watercolour paper), --coral (the boat; warnings and accents). */
+:root{--sea:#0b5e8a;--lagoon:#19c3cc;--mint:#8bd49c;--lime:#dcf27a;--sand:#c9b99c;
+  --ink:#123a4f;--ink2:#4b6470;--paper:#fbf8f1;--card:#fffdf8;--line:#e6dcc9;--coral:#e8704f;
+  --gold:var(--lime);--mist:var(--paper);--blue:var(--sea);--good:#2f8f5b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .26 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --f-brand:"Fredoka","Arial Rounded MT Bold",system-ui,sans-serif;--f-num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent}
-.hero{background:var(--ink);color:#fff;padding:calc(28px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));text-align:center;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-40px;height:80px;background:#3f9142;border-radius:50% 50% 0 0}
-.hero img{width:112px;height:112px;border-radius:50%;box-shadow:0 0 0 4px var(--gold)}
-.hero h1{font:700 40px/1 var(--f-brand);margin:14px 0 6px;letter-spacing:.5px}
-.hero p{margin:0 auto;max-width:30ch;color:#c9d2e3;font-weight:600}
-main{max-width:560px;margin:-36px auto 0;padding:0 16px 32px;display:grid;gap:14px;position:relative;z-index:1}
-.cat{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;text-decoration:none;color:inherit;box-shadow:0 6px 18px rgba(12,22,45,.08);transition:transform .12s}
+body{margin:0;background:var(--paper) var(--grain);color:var(--ink);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent}
+/* a wash: soft colour with darker, ragged edges (the #wc filter roughens the outline) */
+.wash{position:absolute;pointer-events:none;filter:url(#wc);mix-blend-mode:multiply;border-radius:46% 54% 41% 59%/52% 44% 56% 48%}
+.hero{color:var(--ink);padding:calc(30px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px));text-align:center;position:relative;overflow:hidden}
+.hero .w1{left:50%;top:calc(4px + env(safe-area-inset-top,0px));width:270px;height:180px;margin-left:-135px;background:radial-gradient(closest-side,rgba(60,214,222,.5),rgba(25,195,204,.62) 70%,rgba(12,150,178,.85) 95%,transparent);opacity:.85}
+.hero .w2{left:-60px;top:-50px;width:230px;height:190px;background:radial-gradient(closest-side,rgba(220,242,122,.75),rgba(139,212,156,.7) 70%,rgba(47,143,91,.55) 97%,transparent);opacity:.75}
+.hero .w3{right:-70px;top:30px;width:200px;height:170px;background:radial-gradient(closest-side,rgba(139,212,156,.65),rgba(139,212,156,.45) 70%,rgba(47,143,91,.45) 97%,transparent);opacity:.6}
+.hero img,.hero h1,.hero p{position:relative}
+.hero img{width:112px;height:112px;border-radius:50%;box-shadow:0 0 0 4px var(--card),0 6px 18px rgba(11,94,138,.25)}
+.hero h1{font:700 40px/1 var(--f-brand);margin:14px 0 6px;letter-spacing:.5px;color:var(--sea)}
+.hero p{margin:0 auto;max-width:30ch;color:var(--ink2);font-weight:600}
+main{max-width:560px;margin:0 auto;padding:6px 16px 32px;display:grid;gap:14px;position:relative;z-index:1}
+.cat{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;padding:16px;text-decoration:none;color:inherit;position:relative;isolation:isolate;transition:transform .12s}
+.cat::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line),0 8px 18px -8px rgba(11,94,138,.25);filter:url(#wc-soft)}
 .cat:active{transform:scale(.98)}
-.cat:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.ico{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font:800 26px var(--f-num)}
-.ico img{width:56px;height:56px;border-radius:50%}
-.c1 .ico{background:var(--blue)}.c2 .ico{background:var(--gold)}.c3 .ico{background:var(--ink)}
-.cat h2{margin:0;font:800 23px/1.05 var(--f-num);letter-spacing:.3px;text-transform:uppercase}
+.cat:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px;border-radius:18px}
+.ico{width:64px;height:64px;display:grid;place-items:center;font:800 26px var(--f-num);position:relative;isolation:isolate}
+.ico::before{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:44% 56% 52% 48%/55% 45% 55% 45%;background:radial-gradient(closest-side,var(--c) 55%,var(--e) 100%);filter:url(#wc);opacity:.92}
+.ico img{width:54px;height:54px;border-radius:50%}
+.c1 .ico{--c:#7fdbe0;--e:var(--lagoon)}.c2 .ico{--c:#ecf8b4;--e:#bfe05a}.c3 .ico{--c:#3f8fb8;--e:var(--sea)}.c4 .ico{--c:#b6e5c0;--e:#5fb37a}.c5 .ico{--c:#e2d7c2;--e:#ab9a7c}
+.cat h2{margin:0;font:800 23px/1.05 var(--f-num);letter-spacing:.3px;text-transform:uppercase;color:var(--sea)}
 .cat p{margin:4px 0 0;color:var(--ink2);font-size:14px;font-weight:500}
-.go{font:800 24px var(--f-num);color:var(--ink2)}
-.beta{display:inline-block;vertical-align:3px;margin-left:6px;background:var(--gold);color:var(--ink);font:700 11px var(--f-body);text-transform:uppercase;padding:2px 8px;border-radius:99px;letter-spacing:.5px}
-.who{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#c9d2e3}
-.who button{font:inherit;font-weight:700;color:#fff;background:transparent;border:2px solid #56627f;border-radius:99px;min-height:40px;padding:0 16px;cursor:pointer}
-.c4 .ico{background:#0b7a3a}.c5 .ico{background:#9fd3a3}
+.go{font:800 24px var(--f-num);color:var(--lagoon)}
+.beta{display:inline-block;vertical-align:3px;margin-left:6px;background:var(--lime);color:var(--ink);font:700 11px var(--f-body);text-transform:uppercase;padding:2px 8px;border-radius:99px;letter-spacing:.5px}
+.who{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
+.who span{background:rgba(255,253,248,.8);border-radius:99px;padding:4px 10px}
+.who button{font:inherit;font-weight:700;color:var(--sea);background:var(--card);border:2px solid var(--sea);border-radius:99px;min-height:40px;padding:0 16px;cursor:pointer}
 footer{max-width:560px;margin:0 auto;padding:4px 16px calc(28px + env(safe-area-inset-bottom,0px));color:var(--ink2);font-size:13px;text-align:center}
-.credit{font:inherit;color:var(--ink2);background:none;border:0;padding:10px;cursor:pointer;line-height:1.5}.credit b{color:var(--ink)}
-dialog{border:0;border-radius:20px;padding:20px 16px;width:min(360px,calc(100vw - 32px));text-align:center;color:var(--ink)}dialog::backdrop{background:rgba(12,22,45,.72)}
-dialog h2{margin:0 0 6px;font:800 24px var(--f-num);text-transform:uppercase}dialog p{margin:0 0 12px;color:var(--ink2);font-size:14px}
-dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px solid var(--ink);box-shadow:0 0 0 6px var(--gold)}
+.credit{font:inherit;color:var(--ink2);background:none;border:0;padding:10px;cursor:pointer;line-height:1.5}.credit b{color:var(--sea)}
+dialog{border:0;border-radius:20px;padding:20px 16px;width:min(360px,calc(100vw - 32px));text-align:center;color:var(--ink);background:var(--paper) var(--grain)}dialog::backdrop{background:rgba(18,58,79,.6)}
+dialog h2{margin:0 0 6px;font:800 24px var(--f-num);text-transform:uppercase;color:var(--sea)}dialog p{margin:0 0 12px;color:var(--ink2);font-size:14px}
+dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px solid var(--sea);box-shadow:0 0 0 6px var(--lagoon)}
 .dbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.dbtn a,.dbtn button{display:block;padding:12px;border-radius:12px;font:800 18px var(--f-num);text-transform:uppercase;text-decoration:none;border:0;cursor:pointer}
-.dbtn a{background:var(--gold);color:var(--ink)}.dbtn button{background:var(--ink);color:#fff}
-.load{position:fixed;inset:0;z-index:50;background:var(--ink);color:#fff;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
+.dbtn a{background:var(--lime);color:var(--ink)}.dbtn button{background:var(--sea);color:#fff}
+.load{position:fixed;inset:0;z-index:50;background:var(--paper) var(--grain);color:var(--ink);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;overflow:hidden}
 .load[hidden]{display:none}
+.load .wash{width:340px;height:300px;left:50%;top:50%;margin:-210px 0 0 -170px;background:radial-gradient(closest-side,rgba(25,195,204,.45),rgba(25,195,204,.3) 65%,rgba(11,94,138,.5) 97%,transparent)}
 .ring{position:relative;width:132px;height:132px}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:8}.ring .bgc{stroke:#26324f}.ring .fg{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:364.4;stroke-dashoffset:364.4}
+.ring circle{fill:none;stroke-width:8}.ring .bgc{stroke:rgba(255,253,248,.7)}.ring .fg{stroke:var(--sea);stroke-linecap:round;stroke-dasharray:364.4;stroke-dashoffset:364.4}
 .ring.go .fg{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 64px var(--f-num);color:#fff}
-.load h2{margin:0;font:800 28px/1.1 var(--f-num);text-transform:uppercase;letter-spacing:.3px}
-.load p{margin:0;color:#c9d2e3;font-weight:600;max-width:28ch}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 64px var(--f-num);color:var(--sea)}
+.load h2{margin:0;font:800 28px/1.1 var(--f-num);text-transform:uppercase;letter-spacing:.3px;color:var(--sea);position:relative}
+.load p{margin:0;color:var(--ink2);font-weight:600;max-width:28ch;position:relative}
 @media (prefers-reduced-motion:reduce){.ring.go .fg{transition:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter>
+  <filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+</svg>
 <header class="hero">
+  <span class="wash w2"></span><span class="wash w3"></span><span class="wash w1"></span>
   <div class="who" id="who"></div>
   <img src="parkutut-icon.png" alt="Logo Parkutut">
   <h1>Parkutut</h1>
@@ -74,22 +92,22 @@ dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px so
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c3" href="swing.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffc400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></span>
+    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></span>
     <span><h2>Analisa Swing<span class="beta">Beta</span></h2><p>Upload video swing, lihat posisi badan, bidang swing, dan kecepatan.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c4" href="stats.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
     <span><h2>Statistik &amp; Latihan</h2><p>Riwayat ronde, statistik pukulan, dan saran latihan berikutnya.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c5" href="bag.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0c162d" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="6" ry="4"/><path d="M12 22V12"/><circle cx="12" cy="8" r="1" fill="#0c162d"/></svg></span>
+    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="6" ry="4"/><path d="M12 22V12"/><circle cx="12" cy="8" r="1" fill="#123a4f"/></svg></span>
     <span><h2>Bag Saya</h2><p>Jarak carry dan sebaran tiap stick, plus celah jarak di bag kamu.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
 </main>
-<div class="load" id="load" role="status" aria-live="polite" hidden><div class="ring" id="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="bgc" cx="66" cy="66" r="58"/><circle class="fg" cx="66" cy="66" r="58"/></svg><b id="cnt">3</b></div><h2 id="loadT"></h2><p>Siap-siap, sebentar lagi mulai…</p></div>
+<div class="load" id="load" role="status" aria-live="polite" hidden><span class="wash"></span><div class="ring" id="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="bgc" cx="66" cy="66" r="58"/><circle class="fg" cx="66" cy="66" r="58"/></svg><b id="cnt">3</b></div><h2 id="loadT"></h2><p>Siap-siap, sebentar lagi mulai…</p></div>
 <footer><button type="button" class="credit" id="credit">Created by <b>Angga Prasetya</b> for supporting Indo golfer<br>Versi beta</button></footer>
 <dialog id="tips" aria-labelledby="tipsT"><h2 id="tipsT">Tips untuk Parkutut</h2><p>Suka dibantu Parkutut? Simpan QRIS ini ke galeri, lalu bayar dari aplikasi bank atau e-wallet kamu.</p><img src="qris.png" alt="QRIS tips Parkutut" width="900" height="1165"><div class="dbtn"><a href="qris.png" download="qris-parkutut.png">Simpan QRIS</a><button type="button" id="tipsClose">Tutup</button></div></dialog>
 <script>
