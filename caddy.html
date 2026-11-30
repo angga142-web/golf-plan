@@ -519,6 +519,20 @@ tr.go{cursor:pointer}
 .dial .mul{left:0;bottom:0;width:48px;padding:0;font-size:10px;border-radius:10px;border-color:var(--sea);color:var(--sea);white-space:normal;line-height:1}
 </style>
 <style>
+/* bigger map (30 Nov 2026): one row of hole chips, slimmer Safe/Agresif, a lower status ring and a tip box of two lines at most */
+.crow[hidden]{display:none}
+button.clab{min-height:40px;padding:0;border:0;background:none;text-align:left;cursor:pointer;line-height:1.05}
+button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
+.teeopt{margin:2px 0}
+.teeopt button{display:flex;align-items:baseline;justify-content:center;gap:6px;min-height:34px;padding:2px 6px;font-size:16px;white-space:nowrap;overflow:hidden}
+.teeopt small{display:inline;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.dial{height:128px}
+.dial::before{width:100px;height:100px;margin:-50px 0 0 -50px}
+.dial .recbtn{width:54px;height:54px;margin:-27px 0 0 -27px}
+.card .tip:not(.open){max-height:38px;overflow:hidden}
+.puttc .pmul{width:auto;height:auto;margin-top:5px;min-height:32px;padding:0 8px;border-radius:10px;border:2px solid var(--sea);background:var(--paper);color:var(--sea);font:800 11.5px var(--f-num);text-transform:uppercase;white-space:nowrap}
+</style>
+<style>
 .lietag{display:inline-block;margin-top:3px;min-height:30px;padding:0 10px;border-radius:15px;border:2px solid var(--good);background:var(--goodbg);color:var(--good);font:800 12.5px var(--f-num);letter-spacing:.04em;text-transform:uppercase}
 .lietag.rough{border-color:#8a6d2b;background:#f3ead2;color:#6b5320}.lietag.bunker{border-color:#b8501f;background:#fde7df;color:#9a3f17}
 .lietag.tee{border-color:var(--line);background:var(--paper);color:var(--ink2)}
@@ -556,8 +570,8 @@ tr.go{cursor:pointer}
     </div>
     </div>
     <nav class="chips" aria-label="Pilih hole">
-      <div class="crow"><span class="clab">Front 9</span><div class="cset" id="front"></div></div>
-      <div class="crow"><span class="clab">Back 9</span><div class="cset" id="back"></div></div>
+      <div class="crow"><button class="clab" type="button" data-nine="1" aria-label="Tampilkan back 9">Front 9<i>⇄</i></button><div class="cset" id="front"></div></div>
+      <div class="crow"><button class="clab" type="button" data-nine="0" aria-label="Tampilkan front 9">Back 9<i>⇄</i></button><div class="cset" id="back"></div></div>
     </nav>
   </div>
 </header>
@@ -1817,6 +1831,7 @@ const shotName=s=>s===0?"Tee off":(s+1)+(["th","st","nd","rd"][(s+1)%10>3||Math.
 const pickName=()=>picked.v==="pen"?PENS.find(x=>x[0]===picked.p)[1]:STATUS.find(x=>x[0]===picked.v)[1];
 function render(){bubbleHTML="";resHTML="";catTip="";
   const n=cur+1,h=peek(n),hd=H18[cur],g=G[n],b=ballOf(n),t=totals(),sc=holeScore(h),s=strokes(h);
+  if((cur>=9)!==nineShown)showNine(cur>=9);
   chipEls.forEach((c,i)=>{const v=holeScore(peek(i+1));c.className="chip"+(i===cur?" on":"")+(v!=null?(v<=holeTarget(i)?" ok":" bad"):"");c.querySelector("span").textContent=v==null?"":rel(v-H18[i][0]);});
   let html='<div class="status"><div>Hole '+n+' <span class="sub">· Par '+hd[0]+' · SI '+hd[1]+'</span><!--TG--></div><!--GD--></div>';
   if(sc!=null&&!sim){rec=null;
@@ -1847,7 +1862,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
       '<div class="shot"><div class="sl"><span class="sno">'+(h.prov&&h.log.length===h.prov.i+1?"Bola provisional":"Pukulan ke-"+(s+1))+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div>'+(sim||putt?"":(L=>'<button class="lietag '+L+'" data-act="lie" type="button"'+(L==="tee"?" disabled":"")+' aria-label="Lie bola: '+LIES[L]+(L==="tee"?"":", ketuk untuk ganti")+'">'+LIES[L]+(L==="tee"?"":" ▾")+'</button>')(lieNow(n,b))+
         '<button class="penbtn'+(picked&&picked.v==="pen"?" sel":"")+'" data-act="penmenu" type="button" aria-expanded="'+penOpen+'">'+(picked&&picked.v==="pen"?pickName():"Penalti")+' '+(penOpen?"▴":"▾")+'</button>'+
         (penOpen?'<div class="penrow" role="group" aria-label="Penalti">'+PENS.map(([k,t])=>'<button class="'+(isPicked("pen",k)?"sel":"")+'" data-act="pick" data-v="pen" data-p="'+k+'" type="button" aria-pressed="'+isPicked("pen",k)+'">'+t+'</button>').join("")+'</div>':""))+'<div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
-      '<div class="sr">'+(sim?"":putt?'<div class="puttc" role="group" aria-label="Jumlah putt"><small>Putt</small><div>'+[1,2,3,4].map(p=>'<button data-act="putt" data-v="'+p+'" type="button">'+p+(p===4?"+":"")+'</button>').join("")+'</div></div>'
+      '<div class="sr">'+(sim?"":putt?'<div class="puttc" role="group" aria-label="Jumlah putt"><small>Putt</small><div>'+[1,2,3,4].map(p=>'<button data-act="putt" data-v="'+p+'" type="button">'+p+(p===4?"+":"")+'</button>').join("")+'</div>'+(h.log.length?'<button class="pmul" data-act="mul" type="button" aria-label="Mulligan: batalkan pukulan terakhir">↶ Mulligan</button>':'')+'</div>'
         :'<button class="recbtn" data-act="record" type="button"'+(h.prov&&h.log.length>h.prov.i+1?" disabled":"")+' aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
     {const c=checks(n,h),D=dm(g,b[0],b[1],g.pin[0],g.pin[1]),left=c.reg-s;
@@ -1875,7 +1890,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
       '<span class="note">'+(note||"")+'</span></div>';
   }
   $("card").innerHTML=html;$("resbar").innerHTML=resHTML;$("resbar").classList.toggle("swap",resHTML.startsWith('<div class="dist'));
-  $("mulBtn").hidden=sim||!(h.log.length||h.putts!=null)||!!$("card").querySelector(".dial .mul");   // in the ring when the ring is shown
+  $("mulBtn").hidden=sim||!(h.log.length||h.putts!=null)||!!$("card").querySelector(".dial .mul,.puttc .pmul");   // in the ring when the ring is shown
   $("antriBtn").hidden=sim||h.log.length>0||h.putts!=null||sc!=null;
   $("gpsBtn").hidden=sim||!h.log.length||h.putts!=null||sc!=null||!C.pxmap||!C.pxmap[n]||!navigator.geolocation;
   document.querySelector(".map").classList.toggle("has-antri",!$("antriBtn").hidden);   // status panel stays below the cat   // mulligan = take the last shot (or the putts) back
@@ -1964,6 +1979,10 @@ $("shapeBtn").addEventListener("click",()=>shapeMenu($("shapeList").hidden));
 showShape();
 H18.forEach((h,i)=>{const c=document.createElement("button");c.type="button";c.className="chip";c.innerHTML="<b>"+(i+1)+"</b><span></span>";
   c.addEventListener("click",()=>go(i));$(i<9?"front":"back").appendChild(c);chipEls.push(c);});
+/* only the nine being played is shown; its label switches to the other nine (30 Nov 2026, more room for the map) */
+let nineShown=null;
+function showNine(b){nineShown=b;document.querySelectorAll(".chips .crow").forEach((r,k)=>r.hidden=k!==(b?1:0));}
+document.querySelectorAll(".chips .clab").forEach(l=>l.addEventListener("click",()=>{document.querySelectorAll(".chips .crow").forEach(r=>r.hidden=!r.hidden);}));
 function go(i){loadFW(i);cur=i;note="";penOpen=false;picked=null;clubSel=null;lieSel=null;VB=null;zoomOverride=null;manualVB=null;const g=G[i+1];
   map.setAttribute("viewBox","0 "+g.top+" 1080 "+(g.bot-g.top));const mi=$("mapImg"),mp=C.maps[i];mi.setAttribute("href",mp.src);mi.setAttribute("x",mp.x);mi.setAttribute("width",mp.w);mi.setAttribute("y",g.top);mi.setAttribute("height",g.bot-g.top);
   render();
