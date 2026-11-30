@@ -53,7 +53,7 @@ a:focus-visible,.btn:focus-visible{outline:3px solid #ffc400;outline-offset:2px}
 </style>
 </head>
 <body>
-<header><h1>Evaluasi</h1><p>Ronde kamu, zona skor, dan apa yang perlu dilatih</p></header>
+<header><h1>Evaluasi</h1><p>Ronde kamu, Easy Zone, dan apa yang perlu dilatih</p></header>
 <main id="main"></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -67,11 +67,11 @@ function stats(r){const sc=r.scores||[],pars=r.pars||[],pt=r.putts||[],tr=r.trac
   tr.forEach(h=>h&&(h.log||[]).forEach(e=>{if(e.r==="pen")pen++;}));
   return{dbl,par,p3,pen,putts,np};}
 function focus(r,s,z){
-  if(z&&z.z2<z.z1)return{k:"chip",t:"Chip & lag putt",w:"Masuk zona "+z.z1+"/"+z.n+" sudah lebih rapi daripada selesai ≤3 ("+z.z2+"/"+z.n+")."};
-  if(z&&z.z1<z.z2)return{k:"tee",t:"Tee shot & layup aman",w:"Masuk zona baru "+z.z1+"/"+z.n+". Pilih pukulan yang miss-nya tetap di permainan."};
+  if(z&&z.z2<z.z1)return{k:"chip",t:"Chip & lag putt",w:"Masuk Easy Zone "+z.z1+"/"+z.n+" sudah lebih rapi daripada selesai ≤3 ("+z.z2+"/"+z.n+")."};
+  if(z&&z.z1<z.z2)return{k:"tee",t:"Tee shot & layup aman",w:"Masuk Easy Zone baru "+z.z1+"/"+z.n+". Pilih pukulan yang miss-nya tetap di permainan."};
   if(s.p3>=3)return{k:"putt",t:"Lag putt",w:s.p3+" hole 3 putt. Putt pertama mati dalam 1 m."};
   if(s.pen>=2)return{k:"tee",t:"Pukulan aman",w:s.pen+" penalti. Tes pukulan terjelek sebelum pilih stik."};
-  if(s.dbl>=4)return{k:"chip",t:"Selesai ≤3 dari zona",w:s.dbl+" double bogey atau lebih. Mulai dari short game."};
+  if(s.dbl>=4)return{k:"chip",t:"Selesai ≤3 dari Easy Zone",w:s.dbl+" double bogey atau lebih. Mulai dari short game."};
   return{k:"putt",t:"Pertahankan",w:"Tidak ada kelemahan yang menonjol. Jaga lag putt tetap rapi."};}
 function trend(rs){const pts=rs.filter(r=>r.n===18).slice(0,10).reverse();if(pts.length<2)return"";
   const W=320,H=90,P=14,vs=pts.map(r=>r.total),lo=Math.min(...vs)-2,hi=Math.max(...vs)+2,x=i=>P+i*(W-2*P)/(pts.length-1),y=v=>P+(v-lo)*(H-2*P)/(hi-lo||1);
@@ -85,14 +85,14 @@ function render(){const rs=read("caddy-history-v1",[]).slice().sort((a,b)=>b.dat
   const kp=(v,t,cl)=>'<div class="kpi'+(cl?" "+cl:"")+'"><b>'+v+'</b>'+t+'</div>';
   let h='<section class="card" aria-labelledby="hLast"><h2 id="hLast">Ronde terakhir</h2>'+
     '<div class="top"><div><b style="font-size:20px;font-family:var(--f-num);text-transform:uppercase">'+esc(r.courseName)+'</b><small>'+day(r.date)+' · Break '+r.brk+' · tee '+esc(r.tee)+(r.n<(r.holes||18)?' · '+r.n+' hole':'')+'</small></div><div style="text-align:right"><b>'+r.total+'</b><small>'+(r.vsPar>=0?"+":"")+r.vsPar+'</small></div></div>'+
-    '<div class="kpis">'+(z?kp(z.z1+"/"+z.n,"Masuk zona ≤90 m",z.z1>=z.n-2?"good":"")+kp(z.z2+"/"+z.n,"Selesai ≤3",z.z2<z.z1?"bad":""):kp("–","Masuk zona: buka analisa")+kp("–","Selesai ≤3"))+
+    '<div class="kpis">'+(z?kp(z.z1+"/"+z.n,"Masuk Easy Zone ≤90 m",z.z1>=z.n-2?"good":"")+kp(z.z2+"/"+z.n,"Selesai ≤3",z.z2<z.z1?"bad":""):kp("–","Easy Zone: buka analisa")+kp("–","Selesai ≤3"))+
       kp(s.dbl,"Double bogey+",s.dbl>=4?"bad":"")+kp(s.pen,"Penalti",s.pen?"bad":"good")+kp(s.p3,"Hole 3 putt",s.p3>=3?"bad":"")+kp(s.np?s.putts:"–","Total putt")+'</div>'+
     '<div class="focus"><b>Fokus latihan: '+f.t+'</b>'+esc(f.w)+'</div>'+
     '<div class="btns"><a class="btn main" href="'+ana+'">Analisa per hole</a><a class="btn" href="latihan.html?f='+f.k+'">Mulai latihan</a>'+(r.track?'<a class="btn" href="replay-lab.html?r='+r.id+'">Replay</a>':'')+'<a class="btn" href="stats.html">Statistik stik</a></div></section>';
   h+=trend(rs);
   h+='<section class="card" aria-labelledby="hAll"><h2 id="hAll">Semua ronde</h2>'+rs.map(x=>{const t=stats(x),q=zs[x.id];
     return '<div class="rd"><div class="h"><div><b>'+esc(x.courseName)+'</b><br><small>'+day(x.date)+(x.golfer?' · '+esc(x.golfer):'')+' · Break '+x.brk+'</small></div><div class="sc">'+x.total+'<small style="display:block;text-align:right">'+(x.n<(x.holes||18)?x.n+' hole':(x.vsPar>=0?"+":"")+x.vsPar)+'</small></div></div>'+
-      '<div class="chips">'+(q?'<span class="'+(q.z1>=q.n-2?"good":"")+'">Zona '+q.z1+'/'+q.n+'</span><span class="'+(q.z2<q.z1?"bad":"")+'">≤3 '+q.z2+'/'+q.n+'</span>':'')+'<span class="'+(t.dbl>=4?"bad":"")+'">Double+ '+t.dbl+'</span>'+(t.pen?'<span class="bad">Penalti '+t.pen+'</span>':'')+(t.p3?'<span>3 putt '+t.p3+'</span>':'')+'</div>'+
+      '<div class="chips">'+(q?'<span class="'+(q.z1>=q.n-2?"good":"")+'">Easy Zone '+q.z1+'/'+q.n+'</span><span class="'+(q.z2<q.z1?"bad":"")+'">≤3 '+q.z2+'/'+q.n+'</span>':'')+'<span class="'+(t.dbl>=4?"bad":"")+'">Double+ '+t.dbl+'</span>'+(t.pen?'<span class="bad">Penalti '+t.pen+'</span>':'')+(t.p3?'<span>3 putt '+t.p3+'</span>':'')+'</div>'+
       '<div class="acts"><a href="caddy-sm.html?c='+encodeURIComponent(x.course)+'&ana='+x.id+'">Analisa</a>'+(x.track?'<a href="replay-lab.html?r='+x.id+'">Replay</a>':'')+'</div></div>';}).join("")+'</section>';
   $("main").innerHTML=h;}
 render();
