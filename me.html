@@ -47,7 +47,6 @@ input.t:focus{outline:none;border-color:var(--blue)}
 .rd .sc{float:right;font:800 22px/1 var(--f-num)}
 .rd .acts{display:flex;gap:6px;margin-top:6px}
 .rd .acts a,.rd .acts button{min-height:38px;padding:0 12px;display:inline-flex;align-items:center;border-radius:10px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 14px var(--f-num);text-transform:uppercase;text-decoration:none;cursor:pointer}
-.openf{margin-top:10px;border-style:dashed}
 .st{min-height:1.3em;margin:8px 0 0;font-size:13px;color:var(--ink2)}
 </style>
 <link rel="stylesheet" href="watercolor.css?v=1">
@@ -60,8 +59,7 @@ input.t:focus{outline:none;border-color:var(--blue)}
   <section class="card" aria-labelledby="hName"><h2 id="hName">Profil</h2>
     <label class="f" for="name">Nama golfer</label><input class="t" id="name" autocomplete="name" maxlength="40" placeholder="Nama kamu"></section>
   <section class="card" aria-labelledby="hClub"><h2 id="hClub">Jarak club</h2><p class="muted" id="clubNote"></p><div class="clubs" id="clubs" style="margin-top:8px"></div></section>
-  <section class="card" aria-labelledby="hRd"><h2 id="hRd">Ronde</h2><div id="rounds"></div>
-    <label class="btn openf">Buka file ronde<input type="file" id="roundFile" accept=".json,application/json" hidden></label><p class="st" id="fileMsg" role="status"></p></section>
+  <section class="card" aria-labelledby="hRd"><h2 id="hRd">Ronde</h2><div id="rounds"></div></section>
 </main>
 <script>
 /* About me (30 Nov 2026): the golfer's account, name, club distances and round history on one page. Everything here is the same
@@ -78,19 +76,20 @@ const DEF={"DRIVER":218,"WOOD":195,"WOOD 2":180,"4 IRON":170,"5 IRON":160,"6 IRO
 /* ---------- account ---------- */
 let syncedAt=null;
 function acc(){const u=PK.user(),el=$("acc");
-  if(!u||u.type==="guest"){el.innerHTML='<p class="warn">'+(u?'Kamu main sebagai guest <b>'+esc(u.label)+'</b>. Data di halaman ini hanya ada di HP ini dan dihapus saat kamu selesai main.':'Kamu belum masuk. Data di halaman ini hanya ada di HP ini.')+' Masuk dengan nomor HP atau Gmail supaya ronde dan jarak club tersimpan di server.</p><button type="button" class="btn gold" id="in">Masuk</button>';
-    $("in").onclick=()=>PK.prompt({title:"Simpan data kamu",reason:"Ronde, jarak club dan profil kamu disimpan di server Parkutut.",onDone:()=>{acc();all();}});$("syncSt").textContent="";return;}
+  if(!u||u.type==="guest"){el.innerHTML='<p class="warn">'+(u?'Kamu main sebagai guest <b>'+esc(u.label)+'</b>. Data di halaman ini hanya ada di HP ini dan dihapus saat kamu selesai main.':'Kamu belum masuk. Data di halaman ini hanya ada di HP ini.')+' Masuk dengan nomor HP atau Gmail supaya ronde dan jarak club tersimpan otomatis di akun kamu.</p><button type="button" class="btn gold" id="in">Masuk</button>';
+    $("in").onclick=()=>PK.prompt({title:"Simpan data kamu",reason:"Ronde, jarak club dan profil kamu tersimpan otomatis di akun kamu.",onDone:()=>{acc();all();}});$("syncSt").textContent="";return;}
   el.innerHTML='<div class="row"><span>'+(u.type==="phone"?"Nomor HP":"Gmail")+'<small>Masuk dengan</small></span><b>'+esc(u.label)+'</b></div>'
-    +'<div class="btns"><button type="button" class="btn gold" id="syncNow">Simpan ke server</button><button type="button" class="btn" id="out">Keluar</button></div>';
-  setTimeout(()=>{if(!syncedAt&&/Menyambung/.test($("syncSt").textContent))$("syncSt").textContent=OFF;},8000);
-  $("syncNow").onclick=syncNow;$("out").onclick=async()=>{await PK.signOut();location.href="home.html";};
-  showSync();}
-function showSync(){if(!PK.isAccount())return;$("syncSt").innerHTML=syncedAt?'<span class="ok">✓ Tersimpan di server</span> · '+syncedAt.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"Menyambung ke server…";}
-async function syncNow(){const b=$("syncNow");b.disabled=true;$("syncSt").textContent="Menyimpan…";const ok=await PK.sync();b.disabled=false;
-  if(!ok)$("syncSt").textContent=OFF;}
-const OFF="Belum tersambung ke server. Data aman di HP ini dan disimpan begitu ada sinyal.";
-window.addEventListener("parkutut-synced",()=>{syncedAt=new Date();showSync();clubs();rounds();name();});
-const changed=()=>{if(PK.isAccount()){$("syncSt").textContent="Ada perubahan, menyimpan…";PK.syncSoon();}};
+    +'<div class="btns"><button type="button" class="btn" id="out">Keluar</button></div>';
+  $("out").onclick=async()=>{await PK.signOut();location.href="home.html";};
+  pending=true;watch();showSync();}
+/* autosave: auth.js saves to the server on page load and shortly after every change; this only reports it */
+let pending=false,watchT=null;
+const OFF="Belum tersambung. Data aman di HP ini dan tersimpan otomatis begitu ada sinyal.";
+function showSync(){if(!PK.isAccount())return;$("syncSt").innerHTML=pending?"Menyimpan otomatis…":syncedAt?'<span class="ok">✓ Data sudah tersimpan</span> · '+syncedAt.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";}
+function watch(){clearTimeout(watchT);watchT=setTimeout(()=>{if(pending)$("syncSt").textContent=OFF;},10000);}
+window.addEventListener("parkutut-synced",()=>{syncedAt=new Date();pending=false;clearTimeout(watchT);showSync();clubs();rounds();name();});
+window.addEventListener("online",()=>{if(pending&&PK.isAccount())PK.sync();});
+const changed=()=>{if(PK.isAccount()){pending=true;showSync();watch();PK.syncSoon();}};
 
 /* ---------- name ---------- */
 function name(){if(document.activeElement!==$("name"))$("name").value=ls.get("caddy-name-v1")||"";}
@@ -112,19 +111,9 @@ function rounds(){const h=hist();
   $("rounds").innerHTML=h.length?h.map(r=>{const d=new Date(r.date||r.id),full=r.n===(r.holes||18);
     return '<div class="rd"><span class="sc">'+(r.total||"–")+(full&&r.vsPar!=null?' <small class="muted">('+(r.vsPar>=0?"+":"")+r.vsPar+')</small>':"")+'</span><b>'+esc(r.courseName||r.course)+'</b><br><span class="muted">'
       +d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+' · '+(full?(r.holes||18)+" hole":r.n+" hole dimainkan")+(r.tee?" · tee "+esc(r.tee):"")+'</span>'
-      +'<div class="acts">'+(r.track?'<a href="replay-lab.html?r='+r.id+'">Replay</a>':'')+'<button type="button" data-save="'+r.id+'">Simpan file</button></div></div>';}).join("")
+      +(r.track?'<div class="acts"><a href="replay-lab.html?r='+r.id+'">Replay</a></div>':'')+'</div>';}).join("")
     :'<p class="muted">Belum ada ronde. Ronde dari Parkutut Caddy muncul di sini setelah kamu mencatat skor.</p>';
   $("sub").textContent=h.length+" ronde · "+(PK.isAccount()?"akun "+PK.user().label:"di HP ini");}
-/* same file format as Caddy's "Simpan data ronde", so Replay Lab and this page can open it again */
-$("rounds").addEventListener("click",ev=>{const b=ev.target.closest("[data-save]");if(!b)return;const e=hist().find(x=>x.id===+b.dataset.save);if(!e)return;
-  const d=new Date(e.date||e.id),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"parkutut",type:"round",v:1,saved:new Date().toISOString(),round:e})],{type:"application/json"}));
-  a.download="parkutut-ronde-"+e.course+"-"+day+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);});
-$("roundFile").addEventListener("change",async ev=>{const f=ev.target.files[0];if(!f)return;ev.target.value="";
-  try{const d=JSON.parse(await f.text()),e=d&&d.app==="parkutut"&&d.type==="round"&&d.round;if(!e||!e.id||!Array.isArray(e.scores))throw 0;
-    const h=hist().filter(x=>x.id!==e.id);h.push(e);h.sort((a,b)=>b.id-a.id);ls.set("caddy-history-v1",JSON.stringify(h.slice(0,200)));
-    $("fileMsg").textContent="Ronde "+(e.courseName||"")+" ditambahkan.";rounds();changed();
-  }catch(err){$("fileMsg").textContent="File ini bukan data ronde Parkutut.";}});
 
 function all(){name();clubs();rounds();}
 acc();all();

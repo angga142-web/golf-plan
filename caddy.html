@@ -270,7 +270,7 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .hround b{font-family:var(--f-num);font-size:20px}.hround small{display:block;color:var(--ink2)}
 .donecard{width:100%;border-radius:12px;border:2px solid var(--ink);background:#123a4f}
 .doneshare{background:#25d366;color:#fff;height:44px;font-size:18px}
-.donesave{height:44px;font-size:18px;background:var(--paper);border:2px solid var(--ink)}
+.donesaved{margin:8px 0 0;text-align:center;font-weight:700;font-size:15px;color:var(--ink2)}.donesaved a{color:var(--sea)}
 .hact{display:flex;gap:6px;margin-top:4px;justify-content:flex-end}
 .hact button,.hact a{min-height:36px;padding:0 10px;display:inline-flex;align-items:center;border-radius:8px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 13px var(--f-num);text-transform:uppercase;text-decoration:none}
 .tips{border:2px dashed var(--ink2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
@@ -563,7 +563,6 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
       <button class="tbtn" id="soundBtn" type="button"><span class="mlab">Suara</span><span id="soundTxt">Nyala</span></button>
       <button class="tbtn" id="guideMenu" type="button">Cara pakai</button>
       <a class="tbtn" href="me.html">Tentang saya</a>
-      <button class="tbtn" id="saveMenu" type="button">Simpan data ronde</button>
       <button class="tbtn" id="histMenu" type="button">Riwayat ronde</button>
       <a class="tbtn" href="stats.html">Statistik &amp; saran latihan</a>
       <button class="tbtn" id="chipMenu" type="button">Mini game chipping</button>
@@ -702,7 +701,7 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
     <div class="sheethead"><h2>Nice round today!<small id="doneSub"></small></h2><button class="close" id="closeDone" type="button">Tutup</button></div>
     <img class="donecard" id="doneImg" alt="Kartu skor ronde ini">
     <button class="stgo doneshare" id="doneShare" type="button">Bagikan ke WhatsApp</button>
-    <button class="stgo donesave" id="doneSave" type="button">Simpan data ronde</button>
+    <p class="donesaved" id="doneSaved" role="status"></p>
     <section class="tips">
       <h3>Tips untuk Parkutut Caddy</h3>
       <p>Suka dibantu Parkutut Caddy hari ini? Simpan QRIS ini ke galeri, lalu bayar dari aplikasi bank atau e-wallet kamu.</p>
@@ -1604,18 +1603,9 @@ function openHistory(){const all=readHistory();
   let h=all.length?"":'<p class="help">Belum ada ronde tersimpan. Ronde tercatat otomatis begitu ada skor hole pertama.</p>';
   if(all.length){h+=sumTable(summary(mine,"caddy"),"Caddy"+(golfer?" untuk "+esc(golfer):""))+'<p class="help">Rata-rata dari ronde 18 hole. Skor lebih kecil = lebih cocok.</p>';
     h+=sumTable(summary(all,"golfer"),"Golfer");
-    h+='<h3>Semua ronde</h3>'+all.map(r=>'<div class="hround"><div>'+new Date(r.date).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(r.courseName)+'<small>'+esc(r.golfer||"(tanpa nama)")+(r.caddy?" · caddy "+esc(r.caddy):"")+' · tee '+esc(r.tee)+' · Break '+r.brk+'</small></div><div style="text-align:right"><b>'+r.total+'</b><small>'+(r.n===18||r.holes===9&&r.n===9?(r.holes===9?"9 hole · ":"")+(r.vsPar>=0?"+":"")+r.vsPar:r.n+" hole")+'</small><div class="hact">'+(r.track?'<a href="replay-lab.html?r='+r.id+'">Replay</a>':'')+'<button type="button" data-save="'+r.id+'">Simpan</button></div></div></div>').join("");}
+    h+='<h3>Semua ronde</h3>'+all.map(r=>'<div class="hround"><div>'+new Date(r.date).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(r.courseName)+'<small>'+esc(r.golfer||"(tanpa nama)")+(r.caddy?" · caddy "+esc(r.caddy):"")+' · tee '+esc(r.tee)+' · Break '+r.brk+'</small></div><div style="text-align:right"><b>'+r.total+'</b><small>'+(r.n===18||r.holes===9&&r.n===9?(r.holes===9?"9 hole · ":"")+(r.vsPar>=0?"+":"")+r.vsPar:r.n+" hole")+'</small><div class="hact">'+(r.track?'<a href="replay-lab.html?r='+r.id+'">Replay</a>':'')+'</div></div></div>').join("");}
   $("histBody").innerHTML=h;$("histSheet").hidden=false;$("histSheet").scrollTop=0;}
 $("histMenu").addEventListener("click",()=>{menuOpen(false);openHistory();});
-/* save a round as a file (30 Nov 2026): the history entry (scores, putts, shots per club, and every shot position in "track")
-   goes into a .json file the golfer keeps; Replay Lab opens it again for replay and analysis */
-function saveRound(id){const e=readHistory().find(x=>x.id===id);if(!e)return;
-  const d=new Date(e.date),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const blob=new Blob([JSON.stringify({app:"parkutut",type:"round",v:1,saved:new Date().toISOString(),round:e})],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="parkutut-ronde-"+e.course+"-"+day+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
-$("histBody").addEventListener("click",ev=>{const b=ev.target.closest("[data-save]");if(b)saveRound(+b.dataset.save);});
-$("doneSave").addEventListener("click",()=>{recordHistory();if(state.id)saveRound(state.id);});
-$("saveMenu").addEventListener("click",()=>{menuOpen(false);recordHistory();if(state.id)saveRound(state.id);else{note="Belum ada skor di ronde ini. Ronde lama ada di Riwayat ronde.";render();}});
 /* ---------- mini game chipping (v2, 16 Nov 2026) ----------
    Teaches which club to chip with from the edge of the green: every chip lands 1 m onto the green, then rolls.
    Carry : roll on a flat green (rule of thumb): LW 1:0.5, SW 1:1, AW 1:1.5, PW 1:2, 9i 1:3, 8i 1:4, 7i 1:5. Drawn in an isometric view. */
@@ -1739,7 +1729,10 @@ function cardImage(){const W=1080,Hh=1350,cv=document.createElement("canvas");cv
   x.fillStyle="#9aa6bf";x.font=F("600",26,"Barlow,Arial,sans-serif");x.fillText("Parkutut Caddy  —  parkutut.com",60,1318);
   return cv;}
 let doneBlob=null;
-function openDone(){recordHistory();const cv=cardImage();$("doneImg").src=cv.toDataURL("image/png");cv.toBlob(b=>{doneBlob=b;},"image/png");
+/* rounds save themselves (30 Nov 2026): with an account auth.js puts them on the server, so the done screen only says so */
+function doneSaved(ok){const u=window.PK&&PK.user();$("doneSaved").innerHTML=u&&u.type!=="guest"?(ok?"✓ Data ronde sudah tersimpan di akun kamu.":"Menyimpan ronde ke akun kamu otomatis…"):'Ronde ini hanya ada di HP ini. <a href="me.html">Masuk</a> supaya tersimpan otomatis.';}
+window.addEventListener("parkutut-synced",()=>{if(!$("doneSheet").hidden)doneSaved(true);});
+function openDone(){recordHistory();doneSaved(false);const cv=cardImage();$("doneImg").src=cv.toDataURL("image/png");cv.toBlob(b=>{doneBlob=b;},"image/png");
   const t=totals();$("doneSub").textContent=C.name+" · skor "+t.tot;$("doneSheet").hidden=false;$("doneSheet").scrollTop=0;qrisCheck();}
 $("doneShare").addEventListener("click",async()=>{const txt=scoreText();
   if(doneBlob&&navigator.canShare){const f=new File([doneBlob],"parkutut-kartu-skor.png",{type:"image/png"});
