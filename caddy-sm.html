@@ -472,6 +472,15 @@ tr.go{cursor:pointer}
 .brandrow .tbtn{min-height:40px}
 .chip{min-height:40px;justify-content:center}.chip span{font-size:12px;height:12px}.clab{font-size:13px}.crow{grid-template-columns:44px 1fr}
 .zbtn,.tbtns .zbtn{min-height:40px}
+/* UX test step 4 (1 Dec 2026): map tools behind one button, a full-width bar for try/analysis mode, the reason under the club */
+.mtools{position:absolute;top:56px;left:max(8px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:4;background:rgba(255,255,255,.92);border:2px solid var(--ink);border-radius:10px;padding:6px}
+.mtools .zbtn,.mtools .tbtns,.mtools .zbtn.simbtn{position:static;transform:none;left:auto;right:auto;top:auto}
+.mtools .tbtns{display:block}
+.map.moded .toolsbtn{top:52px}.map.moded .mtools{top:100px}
+.modebar{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:8px;padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:var(--gold);color:var(--ink);font:700 13px/1.25 var(--f-body);border-bottom:3px solid var(--ink)}
+.modebar span{flex:1;min-width:0}.modebar b{font-family:var(--f-num);font-size:15px;text-transform:uppercase;letter-spacing:.03em}
+.modebar button{flex:none;min-height:34px;padding:0 10px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 14px var(--f-num);text-transform:uppercase}
+.why{font:700 13px/1.25 var(--f-body);color:var(--ink2);margin:2px 0 4px}.why.warn{color:var(--red)}
 .rescard button{min-height:40px;font-size:14.5px;white-space:nowrap}
 .sthead,.map .sthead,.rescard .sthead{font-size:12px}
 .sno,.stcopy,.stnote{font-size:12px}.dtg,.resbar.swap .dist .dtg{font-size:12px}.resbar.swap .dist small{font-size:12px}
@@ -598,9 +607,13 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
     </g>
     <g id="ov"></g>
   </svg>
-  <button class="zbtn" id="zoomBtn" type="button" aria-pressed="false">Zoom</button>
-  <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button></div>
-  <button class="zbtn simbtn" id="simBtn" type="button" aria-pressed="false">Simulasi</button>
+  <div class="modebar" id="modeBar" hidden role="status"></div>
+  <button class="zbtn toolsbtn" id="toolsBtn" type="button" aria-expanded="false" aria-controls="mTools">⋯ Alat</button>
+  <div class="mtools" id="mTools" hidden>
+    <button class="zbtn" id="zoomBtn" type="button" aria-pressed="false">Zoom</button>
+    <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button></div>
+    <button class="zbtn simbtn" id="simBtn" type="button" aria-pressed="false">Coba posisi bola</button>
+  </div>
   <button class="zbtn mulbtn" id="mulBtn" type="button" hidden>↶ Mulligan</button>
   <button class="zbtn mulbtn gpsbtn" id="gpsBtn" type="button" hidden>📍 Posisi GPS</button>
   <button class="gbtn" id="greenBtn" type="button" data-act="on" hidden>ON!</button>
@@ -682,7 +695,7 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
 
 <div class="sheet gut" id="anaSheet" hidden>
   <div class="sheetin">
-    <div class="sheethead"><h2>Analisa game<small>Easy Zone ≤90 m dan selesai ≤3</small></h2><button class="close" id="closeAna" type="button">Tutup</button></div>
+    <div class="sheethead"><h2>Analisa game<small>Easy Zone ≤90 m dan ≤3 swing</small></h2><button class="close" id="closeAna" type="button">Tutup</button></div>
     <div id="anaBody"></div>
   </div>
 </div>
@@ -1726,18 +1739,18 @@ function openAna(){
     if(rs.length>1)h+='<label class="help">Ronde <select id="anaSel">'+rs.map(r=>'<option value="'+r.id+'"'+(r===R?" selected":"")+'>'+esc(r.label)+'</option>').join("")+'</select></label>';
     anaRes=H18.map((_,i)=>{const t=R.track[i];return t&&(t.log&&t.log.length||t.putts!=null)?anaHole(i+1,t):null;});anaStore(R.id,anaRes);
     const pl=anaRes.filter(Boolean),cnt=f=>pl.filter(f).length,items=pl.flatMap(x=>x.out);
-    h+='<div class="anasum"><div><b>'+cnt(x=>x.ck.z1)+'/'+pl.length+'</b>Masuk Easy Zone ≤'+ZONE+' m dalam regulasi</div><div><b>'+cnt(x=>x.ck.z2)+'/'+pl.length+'</b>Selesai ≤3 dari Easy Zone</div><div><b>'+items.filter(x=>x.tag==="O").length+'</b>Penalti (O)</div><div><b>'+items.filter(x=>x.tag==="3 PUTT").length+'</b>Hole 3 putt</div></div>';
-    h+='<p class="help">'+(cnt(x=>x.ck.z1)>cnt(x=>x.ck.z2)?'Masuk Easy Zone sudah lebih rapi daripada selesai ≤3: fokus latihan chip dan lag putt.':cnt(x=>x.ck.z1)<cnt(x=>x.ck.z2)?'Masalah utama sebelum masuk Easy Zone: pilih pukulan tee dan layup yang aman.':'Dua game sama kuat. Lihat pukulan bertanda di bawah.')+'</p>';
+    h+='<div class="anasum"><div><b>'+cnt(x=>x.ck.z1)+'/'+pl.length+'</b>Masuk Easy Zone ≤'+ZONE+' m dalam regulasi</div><div><b>'+cnt(x=>x.ck.z2)+'/'+pl.length+'</b>≤3 swing dari Easy Zone</div><div><b>'+items.filter(x=>x.tag==="O").length+'</b>Penalti (O)</div><div><b>'+items.filter(x=>x.tag==="3 PUTT").length+'</b>Hole 3 putt</div></div>';
+    h+='<p class="help">'+(cnt(x=>x.ck.z1)>cnt(x=>x.ck.z2)?'Masuk Easy Zone sudah lebih rapi daripada ≤3 swing: fokus latihan chip dan lag putt.':cnt(x=>x.ck.z1)<cnt(x=>x.ck.z2)?'Masalah utama sebelum masuk Easy Zone: pilih pukulan tee dan layup yang aman.':'Dua game sama kuat. Lihat pukulan bertanda di bawah.')+'</p>';
     anaRes.forEach((x,i)=>{if(!x)return;const n=i+1;
-      h+='<div class="anah"><div><span>Hole '+n+' · Par '+H18[i][0]+(x.sc!=null?' · skor '+x.sc:'')+'</span><span><span class="'+(x.ck.z1?"ok":"bad")+'">'+mark(x.ck.z1)+' Easy Zone</span> · <span class="'+(x.ck.z2?"ok":"bad")+'">'+mark(x.ck.z2)+' ≤3</span></span></div>'+
+      h+='<div class="anah"><div><span>Hole '+n+' · Par '+H18[i][0]+(x.sc!=null?' · skor '+x.sc:'')+'</span><span><span class="'+(x.ck.z1?"ok":"bad")+'">'+mark(x.ck.z1)+' Easy Zone</span> · <span class="'+(x.ck.z2?"ok":"bad")+'">'+mark(x.ck.z2)+' ≤3 swing</span></span></div>'+
         x.out.map(it=>'<div class="anai s'+it.sev+'"><span class="tg">'+it.tag+'</span>'+esc(it.t)+(it.b?'<span class="fx">'+esc(anaFix(it))+'</span><button type="button" data-ana="'+n+':'+it.i+':'+it.tag+'">Lihat di peta</button>':'')+'</div>').join("")+'</div>';});}
   $("anaBody").innerHTML=h;$("anaSheet").hidden=false;}
-function anaBack(){review=null;sim=false;simBall={};$("simBtn").setAttribute("aria-pressed",false);$("simBtn").textContent="Simulasi";render();openAna();}
+function anaBack(){review=null;sim=false;simBall={};$("simBtn").setAttribute("aria-pressed",false);$("simBtn").textContent="Coba posisi bola";render();openAna();}
 $("anaMenu").addEventListener("click",()=>{menuOpen(false);openAna();});
 $("closeAna").addEventListener("click",()=>{if(anaFromEval){location.href="evaluasi.html";return;}$("anaSheet").hidden=true;});
 $("anaBody").addEventListener("change",ev=>{if(ev.target.id==="anaSel"){anaPick=ev.target.value;openAna();$("anaSheet").scrollTop=0;}});
 $("anaBody").addEventListener("click",ev=>{const bt=ev.target.closest("[data-ana]");if(!bt)return;const [n,i,tag]=bt.dataset.ana.split(":"),x=anaRes[n-1],it=x&&x.out.find(o=>o.i===+i&&o.tag===tag);if(!it)return;
-  review=it;sim=true;simBall={[it.n]:it.b};$("simBtn").setAttribute("aria-pressed",true);$("simBtn").textContent="Simulasi ON";$("anaSheet").hidden=true;go(it.n-1);});
+  review=it;sim=true;simBall={[it.n]:it.b};$("simBtn").setAttribute("aria-pressed",true);$("simBtn").textContent="Coba posisi: nyala";$("anaSheet").hidden=true;go(it.n-1);});
 /* ---------- mini game chipping (v2, 16 Nov 2026) ----------
    Teaches which club to chip with from the edge of the green: every chip lands 1 m onto the green, then rolls.
    Carry : roll on a flat green (rule of thumb): LW 1:0.5, SW 1:1, AW 1:1.5, PW 1:2, 9i 1:3, 8i 1:4, 7i 1:5. Drawn in an isometric view. */
@@ -1918,6 +1931,13 @@ const RESET={duff:"Grounded sudah lewat. Tempo pelan, selesaikan ayunan.",top:"T
 const playsTxt=r=>r.plays?" · main seperti "+m0(r.plays)+" m ("+(r.dz>0?"↑":"↓")+Math.abs(r.dz)+" m)":"";
 function tgtText(r){return tgtText0(r)+playsTxt(r);}
 const latTxt=l=>Math.abs(l)+" m ke "+(l>0?"kanan":"kiri");
+/* one line under the club: why this shot (UX test step 4) */
+function whyText(r){const w=r.will,hz=w.plainHz,what=z=>z.w&&z.s?"air & bunker":z.w?"air":z.s?"bunker":z.o?"OB":"pohon";
+  if(!w.safe)return"⚠ Tidak ada yang aman penuh, miss bisa ke "+what(w.hz)+".";
+  if(w.min)return"Overclub, bidik belakang green: kurang kena tetap lewat "+(hz?what(hz):"rintangan")+".";
+  if(w.lat&&hz)return"Bidik "+latTxt(w.lat)+": lurus bisa ke "+what(hz)+".";
+  if(r.kind==="apron")return"Green tidak aman: ke samping green, lalu chip.";
+  return"Aman: pukulan terjelek tetap di permainan.";}
 function tgtText0(r){
   if(r.will&&r.kind==="green")return(r.will.lat?"ke green, bidik "+latTxt(r.will.lat)+" dari tengah":"ke tengah green")+(r.will.dp?" · agak ke belakang":"")+" · "+m0(r.d)+" m";
   if(r.will&&r.kind==="apron")return"ke samping green (±"+r.will.near+" m dari green, aman dari air) · "+m0(r.d)+" m, lalu chip ±"+m0(r.left)+" m";
@@ -1944,7 +1964,7 @@ function aimText(n,b,r,pat){
     else if(w.min)out.push('<b>Overclub: '+clubName(r.c.club)+'</b> (bukan '+clubName(w.min)+'), bidik belakang green. Kurang kena tetap lewat '+(hz?what(hz):"rintangan")+'.');
     else if(w.lat&&hz)out.push('<b>Bidik '+latTxt(w.lat)+'.</b> Bidik lurus, miss bisa ke <span class="warn">'+what(hz)+'</span>. Dari sini miss tetap aman.');
     else out.push('<b>Tes pukulan terjelek: aman.</b> Miss tetap di permainan.');
-    if(!w.reg)out.push('Easy Zone ≤'+ZONE+' m dalam regulasi tidak bisa aman. Main aman, lalu selesai ≤3 dari Easy Zone.');
+    if(!w.reg)out.push('Easy Zone ≤'+ZONE+' m dalam regulasi tidak bisa aman. Main aman, lalu ≤3 swing dari Easy Zone.');
     return out.join("<br>");}
   if(r.p3safe)out.push("<b>Bidik sisi "+r.gap+" green.</b> Jauh dari bunker/air, ayunan 80%. Yang penting ON, bukan dekat bendera.");
   else   if(risk&&risk.danger==="B")out.push('<span class="warn"><b>Bahaya dua sisi.</b></span> Bidik tengah, ayunan 80%.');
@@ -1975,7 +1995,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
   let html='<div class="status"><div>Hole '+n+' <span class="sub">· Par '+hd[0]+' · SI '+hd[1]+'</span><!--TG--></div><!--GD--></div>';
   if(sc!=null&&!sim){rec=null;
     html+='<div class="done"><small>Hole '+n+' selesai</small><div class="sc"><button class="step" data-act="minus" type="button" aria-label="Kurangi skor">−</button><b class="'+(sc<=holeTarget(cur)?"ok":"bad")+'">'+sc+'</b><button class="step" data-act="plus" type="button" aria-label="Tambah skor">+</button></div>'+
-      '<p>'+scoreName(sc-hd[0])+' · '+h.putts+' putt · bank '+sgn(t.bank)+'</p>'+(c=>'<p class="chk"><span class="'+(c.z1?"ok":"bad")+'">'+mark(c.z1)+' Easy Zone</span><span class="'+(c.z2?"ok":"bad")+'">'+mark(c.z2)+' Selesai ≤3</span></p>')(checks(n,h))+
+      '<p>'+scoreName(sc-hd[0])+' · '+h.putts+' putt · bank '+sgn(t.bank)+'</p>'+(c=>'<p class="chk"><span class="'+(c.z1?"ok":"bad")+'">'+mark(c.z1)+' Easy Zone</span><span class="'+(c.z2?"ok":"bad")+'">'+mark(c.z2)+' ≤3 swing</span></p>')(checks(n,h))+
       '<button class="next" data-act="next" type="button">'+(cur+1<span()[1]?"Hole "+(n+1)+" ▶":"Lihat hasil ▶")+'</button></div>'+
       '<div class="foot"><span class="note">'+(sc>holeTarget(cur)?"Hole ini sudah lewat. Hole berikut mulai dari nol.":"")+'</span></div>';
   }else{
@@ -1998,18 +2018,20 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     const provAsk=!!h.prov&&h.log.length>h.prov.i+1;
     if(provAsk)html+='<div class="provbar"><span><b>Provisional.</b> Bola pertama?</span><button data-act="provin" type="button">Ketemu, in</button><button class="ob" data-act="provob" type="button">OB / hilang</button></div>';
     html+=teeOpt+'<div class="call"><!--LEFT-->'+
-      '<div class="shot"><div class="sl"><span class="sno">'+(h.prov&&h.log.length===h.prov.i+1?"Bola provisional":"Pukulan ke-"+((review&&review.n===n?review.k:s)+1))+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div>'+(sim||putt?"":(L=>'<button class="lietag '+L+'" data-act="lie" type="button"'+(L==="tee"?" disabled":"")+' aria-label="Lie bola: '+LIES[L]+(L==="tee"?"":", ketuk untuk ganti")+'">'+LIES[L]+(L==="tee"?"":" ▾")+'</button>')(lieNow(n,b))+
+      '<div class="shot"><div class="sl"><span class="sno">'+(h.prov&&h.log.length===h.prov.i+1?"Bola provisional":"Pukulan ke-"+((review&&review.n===n?review.k:s)+1))+'</span><div class="club'+(clubName(clubSel||(rec.c?scClub(rec):"")).length>10?" long":"")+(sim||putt?"":" pick")+'">'+(putt?"PUTT":clubSel?clubName(clubSel).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+'<span class="caret" aria-hidden="true">▾</span><small class="chg">ganti · saran '+(rec.c?clubName(scClub(rec)):"–")+'</small>':rec.c?clubName(scClub(rec)).replace(/ (\d)/g,"&nbsp;$1").replace(" / ","&nbsp;/ ")+(FAV.includes(rec.c.club)?' <span class="star">★</span>':""):"–")+(sim||putt?"":(clubSel?"":'<span class="caret" aria-hidden="true">▾</span>')+'<select data-act="club" aria-label="Stik yang dipakai">'+clubs.map(c=>'<option value="'+c[0]+'"'+(c[0]===(clubSel||(rec.c?scClub(rec):""))?" selected":"")+'>'+clubName(c[0])+'</option>').join("")+'</select>')+'</div>'+(putt||!rec.will?"":'<div class="why'+(rec.will.safe?"":" warn")+'">'+whyText(rec)+'</div>')+(sim||putt?"":(L=>'<button class="lietag '+L+'" data-act="lie" type="button"'+(L==="tee"?" disabled":"")+' aria-label="Lie bola: '+LIES[L]+(L==="tee"?"":", ketuk untuk ganti")+'">'+LIES[L]+(L==="tee"?"":" ▾")+'</button>')(lieNow(n,b))+
         '<button class="penbtn'+(picked&&picked.v==="pen"?" sel":"")+'" data-act="penmenu" type="button" aria-expanded="'+penOpen+'">'+(picked&&picked.v==="pen"?pickName():"Penalti")+' '+(penOpen?"▴":"▾")+'</button>'+
         (penOpen?'<div class="penrow" role="group" aria-label="Penalti">'+PENS.map(([k,t])=>'<button class="'+(isPicked("pen",k)?"sel":"")+'" data-act="pick" data-v="pen" data-p="'+k+'" type="button" aria-pressed="'+isPicked("pen",k)+'">'+t+'</button>').join("")+'</div>':""))+'<div class="tgt">'+(putt?"Putt pertama mati di dekat lubang":SC_LAB[rec.short&&rec.kind==="green"?rec.chip:""]||"")+'</div></div>'+
       '<div class="sr">'+(sim?"":putt?'<div class="puttc" role="group" aria-label="Jumlah putt"><small>Putt</small><div>'+[1,2,3,4].map(p=>'<button data-act="putt" data-v="'+p+'" type="button">'+p+(p===4?"+":"")+'</button>').join("")+'</div>'+(h.log.length?'<button class="pmul" data-act="mul" type="button" aria-label="Mulligan: batalkan pukulan terakhir">↶ Mulligan</button>':'')+'</div>'
         :'<button class="recbtn" data-act="record" type="button"'+(h.prov&&h.log.length>h.prov.i+1?" disabled":"")+' aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
     if(!(review&&review.n===n)){const c=checks(n,h),D=dm(g,b[0],b[1],g.pin[0],g.pin[1]),left=c.reg-s;
-      bubbleHTML='<div class="tline zone"><b>'+(c.at==null?'Easy Zone':'Easy Zone '+mark(c.z1)+' · Selesai ≤3')+':</b> '+(c.at==null?(left>0?'masuk ≤'+ZONE+' m dari bendera dalam '+left+' pukulan (maju '+m0(Math.max(0,D-ZONE))+' m).':'regulasi lewat. Masuk ≤'+ZONE+' m dulu dengan aman, jangan kejar.')
-        :'selesai ≤3 dari sini (sisa '+Math.max(0,c.at+3-s)+'): chip on, 2 putt.')+'</div>'+bubbleHTML;}
+      bubbleHTML='<div class="tline zone"><b>'+(c.at==null?'Easy Zone':'Easy Zone '+mark(c.z1)+' · ≤3 swing')+':</b> '+(c.at==null?(left>0?'masuk ≤'+ZONE+' m dari bendera dalam '+left+' pukulan (maju '+m0(Math.max(0,D-ZONE))+' m).':'regulasi lewat. Masuk ≤'+ZONE+' m dulu dengan aman, jangan kejar.')
+        :'≤3 swing dari sini (sisa '+Math.max(0,c.at+3-s)+'): chip on, 2 putt.')+'</div>'+bubbleHTML;}
     if(!putt&&!rec.short){const sh=SHAPES[shape],safe=!sh.k||!!rec.gap||aimFor(n,b,rec.T).ok;
       bubbleHTML+='<div class="tline"><b>'+shape[0].toUpperCase()+shape.slice(1)+':</b> '+(!sh.k?'bidik langsung ke target.':safe?'mulai bola ke '+sh.aim+' target (titik AIM), bola belok ke '+sh.go+'.':'<span class="warn">jangan bidik ke bunker/air.</span> Bidik lebih dekat ke '+(rec.kind==="green"?"tengah green":"target")+' (titik AIM), bola belok ke '+sh.go+' dan tetap ON. Yang penting ON, bukan dekat bendera.')+'</div>';}
-    if(sim)html+=review&&review.n===n?'<div class="simnote">Analisa · pukulan ke-'+(review.k+1)+': '+esc(review.t)+' Merah = pukulanmu, kuning = saran.<button type="button" data-act="anaback">Kembali</button></div>':'<div class="simnote">Ketuk peta untuk mencoba posisi bola. Skor ronde tetap sama.</div>';
+    {const mb=$("modeBar"),rv=review&&review.n===n;mb.hidden=!sim;mb.parentNode.classList.toggle("moded",sim);
+      if(sim)mb.innerHTML=rv?'<span><b>Analisa · pukulan ke-'+(review.k+1)+'</b><br>'+esc(review.t)+' Merah = kamu, kuning = saran.</span><button type="button" data-m="ana">Kembali</button>'
+        :'<span><b>Mode coba</b><br>Ketuk peta untuk pindah bola. Skor tidak berubah.</span><button type="button" data-m="off">Selesai</button>';}
     /* shot status as a ring around the ball (29 Nov 2026), right-handed: draw left, fade right, topping above, grounded below,
        penalties in the corners. The ball in the middle records the shot; with nothing picked it records Straight. */
     if(!sim&&!putt){const d=(v,p,t,c)=>'<button class="d '+c+(isPicked(v,p)?" sel":"")+'" data-act="pick" data-v="'+v+'"'+(p?' data-p="'+p+'"':'')+' type="button" aria-pressed="'+isPicked(v,p)+'">'+t+'</button>';
@@ -2099,8 +2121,13 @@ map.addEventListener("click",ev=>{if(dragged){dragged=false;return;}const n=cur+
   h.ball=clampB(g,[q.x,q.y]);lieSel=null;note="";save();render();});
 
 window.addEventListener("resize",()=>{VB=null;manualVB=null;drawMap(cur+1,ballOf(cur+1));});
-$("simBtn").addEventListener("click",()=>{sim=!sim;simBall={};review=null;picked=null;penOpen=false;$("simBtn").setAttribute("aria-pressed",sim);$("simBtn").textContent=sim?"Simulasi ON":"Simulasi";render();});
+$("simBtn").addEventListener("click",()=>{sim=!sim;simBall={};review=null;picked=null;penOpen=false;$("simBtn").setAttribute("aria-pressed",sim);$("simBtn").textContent=sim?"Coba posisi: nyala":"Coba posisi bola";render();});
 $("mulBtn").addEventListener("click",()=>undo());
+function toolsOpen(o){$("mTools").hidden=!o;$("toolsBtn").setAttribute("aria-expanded",o);}
+$("toolsBtn").addEventListener("click",()=>toolsOpen($("mTools").hidden));
+$("mTools").addEventListener("click",ev=>{if(ev.target.closest(".zbtn"))setTimeout(()=>toolsOpen(false),0);});
+$("modeBar").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.m==="ana"){anaBack();return;}
+  sim=false;simBall={};review=null;$("simBtn").setAttribute("aria-pressed",false);$("simBtn").textContent="Coba posisi bola";render();});
 /* stand at the ball, tap: the ball moves to the GPS fix; the fix is kept with the next recorded shot for the replay and stats */
 $("gpsBtn").addEventListener("click",()=>{const n=cur+1,bt=$("gpsBtn");bt.disabled=true;bt.textContent="📍 Mencari…";
   navigator.geolocation.getCurrentPosition(pos=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";
