@@ -45,6 +45,13 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .ctrl button{min-height:48px;min-width:132px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font:800 19px var(--f-num);text-transform:uppercase;cursor:pointer}
 .ctrl input{flex:1;height:44px;accent-color:var(--gold)}
 .note{color:var(--ink2);font-size:13px;margin:12px 2px 0}
+.pick{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.pick[hidden]{display:none}
+.pick select{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--mist);color:var(--ink);font:700 15px var(--f-body);padding:0 10px}
+.holes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.holes a{flex:0 0 auto;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;background:var(--mist);color:var(--ink);font:800 18px var(--f-num);text-decoration:none}
+.holes a[aria-current]{background:var(--gold)}
+.holes a.no{opacity:.35;pointer-events:none}
 </style>
 <link rel="stylesheet" href="watercolor.css?v=1">
 </head>
@@ -52,14 +59,15 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
 <header><a href="home.html">‹ Beranda</a><h1>Replay Lab</h1></header>
 <div class="wrap">
+  <div class="pick" id="pick" hidden><select id="roundSel" aria-label="Pilih ronde"></select><nav class="holes" id="holes" aria-label="Pilih hole"></nav></div>
   <div class="tabs" role="group" aria-label="Pilih tampilan replay"><button type="button" data-v="2d" aria-pressed="true">2D miring</button><button type="button" data-v="3d" aria-pressed="false">3D</button></div>
   <div class="stage" id="stage">
-    <canvas id="c2" aria-label="Replay 2D hole 10 Pangkalan Jati"></canvas>
-    <canvas id="c3" aria-label="Replay 3D hole 10 Pangkalan Jati" hidden></canvas>
-    <div class="hud">Pangkalan Jati · Hole <b>10</b> · Par 4 · 315 m</div>
+    <canvas id="c2" aria-label="Replay 2D"></canvas>
+    <canvas id="c3" aria-label="Replay 3D" hidden></canvas>
+    <div class="hud" id="hudTop"></div>
     <div class="shot" id="shot"></div>
-    <div class="end" id="end"><b>PAR</b><p id="endP"></p></div>
-    <div class="loading" id="loading">Memuat hole 10…</div>
+    <div class="end" id="end"><b id="endB">PAR</b><p id="endP"></p></div>
+    <div class="loading" id="loading">Memuat hole…</div>
     <div class="lock" id="lock" hidden><form id="lockForm">
       <h2>3D untuk member</h2>
       <p>Masukkan kode voucher dari pembayaran member untuk membuka replay 3D.</p>
@@ -69,18 +77,60 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
     </form></div>
   </div>
   <div class="ctrl"><button type="button" id="play">Putar ulang</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Geser waktu replay"></div>
-  <p class="note">Prototype untuk membandingkan 2D dan 3D. Pukulan di sini disimulasikan, bukan data ronde asli. Tinggi bola digambar dari jenis stick; kontur 3D dari DEMNAS BIG, dibesarkan 2×.</p>
+  <p class="note" id="note"></p>
 </div>
-<script src="data/pangkalan-jati.js"></script>
 <script type="module">
-/* ---------- hole 10 and the simulated shots (map pixel space of the Caddy hole image, 1080 wide) ---------- */
-const EXT=window.COURSE_EXT,N="10",G=EXT.geo[N],S=G.scale,TEE=G.tee,PIN=G.pin,IMG_TOP=G.top,IMG_H=G.bot-G.top;
-const SHOTS=[
-  {club:"Driver",kind:"full",from:TEE,land:[531,590],to:[528,560],apex:30,curve:-4},
-  {club:"PW",kind:"full",from:[528,560],land:[575,381],to:[577,375],apex:22,curve:1.5},
-  {club:"Putter",kind:"putt",from:[577,375],to:[566,359.5]},
-  {club:"Putter",kind:"putt",from:[566,359.5],to:PIN,holed:true}
-];
+/* ---------- which round and hole: rounds recorded by Caddy on this phone (history entries carry each hole's shots in
+   "track"; the round still open in Caddy is read from its own key). Without any recorded hole the old simulated hole 10 is shown. */
+const Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const NAMES={"imperial-karawaci":"Imperial Karawaci","pangkalan-jati":"Pangkalan Jati","pondok-cabe":"Pondok Cabe","cilangkap":"Cilangkap"},COURSES=Object.keys(NAMES);
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch{return null;}};
+const rounds=(rd("caddy-history-v1")||[]).filter(e=>COURSES.includes(e.course)).map(e=>({id:e.id,course:e.course,name:e.courseName,total:e.total,track:e.track}));
+COURSES.forEach(c=>{const st=rd("caddy-"+c+"-v1");if(!st||!st.holes)return;const t=[];for(let n=1;n<=18;n++){const h=st.holes[n];t.push(h&&(h.log&&h.log.length||h.putts!=null)?h:null);}
+  if(!t.some(Boolean))return;const r=rounds.find(x=>x.id===st.id&&x.course===c);if(r)r.track=t;else rounds.unshift({id:st.id||st.updated||0,course:c,name:"",track:t});});
+const played=r=>(r.track||[]).map((h,i)=>h&&h.log&&h.log.length&&h.log.every(e=>Array.isArray(e.b))?i+1:0).filter(Boolean);
+const mine=rounds.filter(r=>played(r).length).sort((a,b)=>b.id-a.id);
+const RND=mine.find(r=>String(r.id)===Q.get("r"))||mine[0]||null,DEMO=!RND;
+const CID=DEMO?"pangkalan-jati":RND.course;
+await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="data/"+CID+".js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+const EXT=window.COURSE_EXT,HN=DEMO?10:(played(RND).includes(+Q.get("h"))?+Q.get("h"):played(RND)[0]),N=String(HN),G=EXT.geo[N],S=G.scale,PIN=G.pin,IMG_TOP=G.top,IMG_H=G.bot-G.top;
+const PAR=EXT.holes[HN-1][0];
+if(!DEMO){$("pick").hidden=false;const sel=$("roundSel"),fmt=id=>id>1e11?new Date(id).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"Ronde sekarang";
+  mine.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=fmt(r.id)+" · "+NAMES[r.course]+(r.total?" · skor "+r.total:"");o.selected=r===RND;sel.appendChild(o);});
+  sel.addEventListener("change",()=>{location.search="?r="+sel.value;});
+  $("holes").innerHTML=Array.from({length:18},(_,i)=>i+1).map(n=>'<a href="?r='+RND.id+'&h='+n+'"'+(n===HN?' aria-current="true"':'')+(played(RND).includes(n)?'':' class="no"')+'>'+n+'</a>').join("");
+  $("holes").querySelector("[aria-current]")?.scrollIntoView({inline:"center",block:"nearest"});}
+$("note").textContent=DEMO?"Contoh simulasi. Catat pukulan di Parkutut Caddy, lalu replay ronde kamu muncul di sini.":"Dari rekaman Caddy: posisi bola, stick dan hasil tiap pukulan. Tinggi dan lengkung bola digambar dari stick dan status (draw/fade); posisi putt diperkirakan dari jumlah putt. Kontur 3D dari DEMNAS BIG, dibesarkan 2×.";
+
+/* ---------- shots: from the Caddy log. Each shot starts at its recorded ball position and ends where the next one starts
+   (the last one at the ball position before putting). OB re-hits from the same spot; penalty drops move the ball without a flight. */
+let SHOTS,TEE,SCORE;
+const md=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/S;
+if(DEMO){TEE=G.tee;SHOTS=[
+  {club:"Driver",kind:"full",from:TEE,land:[531,590],to:[528,560],apex:30,curve:-4,txt:"Sedikit draw, berhenti di fairway"},
+  {club:"PW",kind:"full",from:[528,560],land:[575,381],to:[577,375],apex:22,curve:1.5,txt:"Approach ke green"},
+  {club:"Putter",kind:"putt",from:[577,375],to:[566,359.5],txt:"Putt pertama dari tepi green"},
+  {club:"Putter",kind:"putt",from:[566,359.5],to:PIN,holed:true,txt:"Putt kedua, 1 m"}];SCORE=4;}
+else{const h=RND.track[HN-1],L=h.log,end=h.putts===0?PIN:(h.ball||PIN),STAT={ok:"Lurus",L:"Draw",R:"Fade",duff:"Grounded",top:"Topping"},LIE={tee:"Tee box",fairway:"Fairway",rough:"Rough",bunker:"Bunker"};
+  SHOTS=[];TEE=L[0].b;
+  L.forEach((e,k)=>{const from=e.b,to=k+1<L.length?L[k+1].b:end,d=md(from,to),club=e.c||"Pukulan",lie=LIE[e.l]?" dari "+LIE[e.l]:"";
+    if(e.r==="pen"||e.r==="prov"&&d<1){const why=e.p==="ob"?"OB +1":e.p==="air"?"Air +1":e.r==="prov"?"Provisional":"Penalti +1";
+      SHOTS.push({club,kind:"note",from,to,head:why,txt:d<1?"Pukul ulang dari tempat yang sama":"Drop "+Math.round(d)+" m dari posisi tadi"});return;}
+    const short=e.s||d<60,weak=e.r==="duff"||e.r==="top",cv=e.r==="L"?-4:e.r==="R"?4:0;
+    const cf=weak?.35:short?.6:.88,land=[from[0]+(to[0]-from[0])*cf,from[1]+(to[1]-from[1])*cf];
+    const left=k===L.length-1&&h.putts>0?" · sisa "+(md(to,PIN)<10?md(to,PIN).toFixed(1):Math.round(md(to,PIN)))+" m ke pin":"";
+    SHOTS.push({club,kind:"full",from,land,to,apex:weak?1.2:short?Math.max(3,d*.12):Math.min(32,18+d*.05),curve:d<40?0:cv*Math.min(1,d/150),txt:(STAT[e.r]||"")+lie+left});});
+  // putts: only their number is recorded; lags end ~3 m and ~1 m short of the hole
+  const np=h.putts||0,P0=end,dir=[PIN[0]-P0[0],PIN[1]-P0[1]],dl=Math.hypot(dir[0],dir[1])||1,u=[dir[0]/dl,dir[1]/dl];
+  const lag=np>1?[3,1].slice(-(np-1)):[],pts=[P0];lag.forEach(m=>{const r=Math.min(m*S,dl*.5);pts.push([PIN[0]-u[0]*r+u[1]*r*.3,PIN[1]-u[1]*r-u[0]*r*.3]);});
+  while(pts.length<np)pts.push(pts.at(-1));pts.push(PIN);
+  for(let k=0;k<np;k++)SHOTS.push({club:"Putter",kind:"putt",from:pts[k],to:pts[k+1],holed:k===np-1,txt:k===np-1?(np===1?"Satu putt":"Putt ke-"+(k+1))+", masuk":"Putt ke-"+(k+1)});
+  if(h.putts==null)SHOTS.at(-1).txt+=" · putt belum dicatat";
+  SCORE=h.putts==null?null:L.reduce((a,e)=>a+(e.r==="pen"?2:1),0)+h.putts+(h.adj||0);}
+const NAME=d=>d<=-3?"Albatross":d===-2?"Eagle":d===-1?"Birdie":d===0?"Par":d===1?"Bogey":d===2?"Double bogey":d===3?"Triple bogey":"+"+d;
+$("hudTop").innerHTML=EXT.name+" · Hole <b>"+HN+"</b> · Par "+PAR+" · "+EXT.holes[HN-1][3]+" m";
+$("endB").textContent=SCORE==null?"Belum selesai":NAME(SCORE-PAR);
+$("endP").textContent=(SCORE==null?"":SCORE+" pukulan · ")+SHOTS.filter(s=>s.kind==="full").map(s=>s.club+" "+Math.round(md(s.from,s.to))+" m").join(" · ")+(SHOTS.some(s=>s.kind==="putt")?" · "+SHOTS.filter(s=>s.kind==="putt").length+" putt":"");
 const pxd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/S,lerp=(a,b,k)=>a+(b-a)*k,lerp2=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
 const ease=f=>f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 SHOTS.forEach(sh=>{const A=sh.from,L=sh.land||sh.to,T=sh.to,d=[L[0]-A[0],L[1]-A[1]],len=Math.hypot(d[0],d[1])||1,n=[d[0]/len,d[1]/len],perp=[-n[1],n[0]];
@@ -89,15 +139,15 @@ SHOTS.forEach(sh=>{const A=sh.from,L=sh.land||sh.to,T=sh.to,d=[L[0]-A[0],L[1]-A[
   sh.roll=u=>{const p=lerp2(L,T,u);return{px:p[0],py:p[1],h:0};};
   sh.dist=pxd(A,T);sh.carry=pxd(A,L);
   const aimTo=sh.dist<1?PIN:T;sh.dir=Math.atan2(aimTo[1]-A[1],aimTo[0]-A[0]);
-  sh.tPre=900;sh.tFly=sh.kind==="putt"?900+sh.dist*170:1100+sh.carry*9;sh.tRoll=sh.kind==="putt"?0:(pxd(L,T)>.5?800:0);sh.tPost=sh.holed?1100:650;
-  sh.trail=[];for(let i=0;i<=60;i++)sh.trail.push(sh.fly(i/60));if(sh.tRoll)for(let i=1;i<=12;i++)sh.trail.push(sh.roll(i/12));});
+  sh.tPre=900;sh.tFly=sh.kind==="note"?0:sh.kind==="putt"?900+sh.dist*170:1100+sh.carry*9;sh.tRoll=sh.kind!=="full"?0:(pxd(L,T)>.5?800:0);sh.tPost=sh.holed?1100:sh.kind==="note"?1600:650;
+  sh.trail=[];if(sh.kind!=="note"){for(let i=0;i<=60;i++)sh.trail.push(sh.fly(i/60));if(sh.tRoll)for(let i=1;i<=12;i++)sh.trail.push(sh.roll(i/12));}});
 const T_END=3200,TOTAL=SHOTS.reduce((a,s)=>a+s.tPre+s.tFly+s.tRoll+s.tPost,0)+T_END;
 
 /* where everything is at time t (ms) */
 function stateAt(t){let acc=0;
   for(let i=0;i<SHOTS.length;i++){const s=SHOTS[i],seg=[["pre",s.tPre],["fly",s.tFly],["roll",s.tRoll],["post",s.tPost]];
     for(const [ph,d] of seg){if(!d)continue;if(t<acc+d){const f=(t-acc)/d;return mk(i,ph,f);}acc+=d;}}
-  return{i:SHOTS.length-1,ph:"end",f:clamp((t-acc)/T_END,0,1),ball:{px:PIN[0],py:PIN[1],h:0},trail:SHOTS.at(-1).trail,holed:true};}
+  const z=SHOTS.at(-1);return{i:SHOTS.length-1,ph:"end",f:clamp((t-acc)/T_END,0,1),ball:{px:z.to[0],py:z.to[1],h:0},trail:z.trail,holed:!!z.holed};}
 function mk(i,ph,f){const s=SHOTS[i];let ball,trail=[];
   if(ph==="pre"){ball={px:s.from[0],py:s.from[1],h:0};}
   else if(ph==="fly"){const u=s.kind==="putt"?1-Math.pow(1-f,2):1-Math.pow(1-f,1.35);ball=s.fly(u);const k=Math.floor(u*60);trail=s.trail.slice(0,k+1).concat([ball]);}
@@ -106,16 +156,14 @@ function mk(i,ph,f){const s=SHOTS[i];let ball,trail=[];
   return{i,ph,f,ball,trail,holed:!!s.holed&&ph==="post"};}
 
 /* ---------- HUD ---------- */
-const $=id=>document.getElementById(id),shotEl=$("shot"),endEl=$("end");
-$("endP").textContent="4 pukulan · Driver "+Math.round(SHOTS[0].dist)+" m · PW "+Math.round(SHOTS[1].dist)+" m · 2 putt";
+const shotEl=$("shot"),endEl=$("end");
 let lastHud="";
 function hud(st){let h;
   if(st.ph==="end")h="";
-  else{const s=SHOTS[st.i];h="Pukulan "+(st.i+1)+" · "+s.club+" · "+(s.kind==="putt"?(s.dist<10?s.dist.toFixed(1):Math.round(s.dist)):Math.round(s.dist))+" m"
-    +"<small>"+(st.holed?"Masuk! Par di hole 10.":s.kind==="putt"?(s.holed?"Putt kedua, 1 m":"Putt pertama dari tepi green"):i0(st.i))+"</small>";}
+  else{const s=SHOTS[st.i],dm=s.dist<10?s.dist.toFixed(1):Math.round(s.dist);
+    h="Pukulan "+(st.i+1)+" · "+(s.kind==="note"?s.head:s.club+" · "+dm+" m")+"<small>"+(st.holed?"Masuk! "+(SCORE!=null?NAME(SCORE-PAR)+" di hole "+HN+".":""):s.txt||"")+"</small>";}
   if(h!==lastHud){shotEl.innerHTML=h;shotEl.style.opacity=h?1:0;lastHud=h;}
   endEl.classList.toggle("on",st.ph==="end"&&st.f>.25);}
-const i0=i=>i===0?"Carry "+Math.round(SHOTS[0].carry)+" m, sedikit draw, berhenti di fairway":"Approach ke green, berhenti "+pxd(SHOTS[1].to,PIN).toFixed(0)+" m dari pin";
 
 /* ---------- texture: the Caddy hole image, grey outside the course turned into forest ---------- */
 const img=new Image();img.src=EXT.maps[+N-1].src;await img.decode();
@@ -131,7 +179,7 @@ function size(){const r=$("stage").getBoundingClientRect();W=r.width;H=r.height;
   c2.width=W*DPR;c2.height=H*DPR;if(r3)r3.resize();}
 function cam2For(i){const s=SHOTS[i],ang=-Math.PI/2-s.dir,len=Math.max(pxd(s.from,s.to),s.kind==="putt"?6:30)*S;
   const z=clamp(H*.62/(len*TILT+(s.kind==="putt"?30:70)),.3,7.5);return{c:lerp2(s.from,s.to,.5),a:ang,z};}
-const cam2End=()=>({c:lerp2(TEE,PIN,.5),a:0,z:clamp(H*.86/((TEE[1]-PIN[1])*TILT+60),.2,5)});
+const cam2End=()=>({c:lerp2(TEE,PIN,.5),a:0,z:clamp(H*.86/(Math.abs(TEE[1]-PIN[1])*TILT+60),.2,5)});
 const mixCam=(p,q,k)=>({c:lerp2(p.c,q.c,k),a:lerp(p.a,q.a,k),z:Math.exp(lerp(Math.log(p.z),Math.log(q.z),k))});
 function cam2(st){
   if(st.ph==="end")return mixCam(cam2For(SHOTS.length-1),cam2End(),ease(clamp(st.f/.45,0,1)));
@@ -186,7 +234,8 @@ async function make3(){
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   const T=new THREE.CanvasTexture(tex);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=R.capabilities.getMaxAnisotropy();
   scene.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:T})));
-  const skirt=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshLambertMaterial({color:0x1d5030}));skirt.rotation.x=-Math.PI/2;skirt.position.y=-6;scene.add(skirt);
+  const skirt=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshLambertMaterial({color:0x1d5030}));skirt.rotation.x=-Math.PI/2;skirt.position.y=Math.min(...pos.filter((_,k)=>k%3===1))-6;   /* below the lowest point of this hole (a tee on high ground left the fairway under it) */
+  scene.add(skirt);
   // trees where the map is drawn as trees (dark green), and in the forest outside the course
   const tc=tex.getContext("2d").getImageData(0,0,tex.width,tex.height).data,spots=[];
   for(let py=IMG_TOP+2;py<IMG_TOP+IMG_H-2;py+=4.2)for(let px=2;px<1078;px+=4.2){
@@ -208,7 +257,7 @@ async function make3(){
   const ptsOf=t=>t.map(p=>V(p.px,p.py,p.h+.25));
   const tube=(pts,rad,mat)=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),rad,6),mat);
   const RAD=s=>s.kind==="putt"?[.05,.16]:[.16,.55];
-  const done=SHOTS.map(s=>{const g=new THREE.Group(),p=ptsOf(s.trail),r=RAD(s);g.add(tube(p,r[0],core),tube(p,r[1],glow));g.visible=false;scene.add(g);return g;});
+  const done=SHOTS.map(s=>{const g=new THREE.Group(),p=ptsOf(s.trail),r=RAD(s);if(p.length>1&&s.dist>.05)g.add(tube(p,r[0],core),tube(p,r[1],glow));/* OB/penalty notes have no flight */g.visible=false;scene.add(g);return g;});
   let live=new THREE.Group();scene.add(live);
   // camera: behind the ball, looking down the shot; orbit the pin at the end
   const dirOf=i=>{const s=SHOTS[i];return new THREE.Vector3(Math.cos(s.dir),0,Math.sin(s.dir));};
@@ -230,9 +279,9 @@ async function make3(){
       camera.position.copy(smooth.pos);camera.lookAt(smooth.look);
       const nDone=st.ph==="end"?SHOTS.length:st.i;done.forEach((g,k)=>g.visible=k<nDone);
       scene.remove(live);live.traverse(o=>{if(o.geometry)o.geometry.dispose();});live=new THREE.Group();
-      if(st.ph!=="end"&&st.trail.length>2){const p=ptsOf(st.trail),r=RAD(SHOTS[st.i]);live.add(tube(p,r[0],core),tube(p,r[1],glow));}scene.add(live);
+      if(st.ph!=="end"&&st.trail.length>2&&SHOTS[st.i].dist>.05){const p=ptsOf(st.trail),r=RAD(SHOTS[st.i]);live.add(tube(p,r[0],core),tube(p,r[1],glow));}scene.add(live);
       const b=st.ball,hide=(st.holed&&st.f>.25)||st.ph==="end";ball.visible=shadow.visible=!hide;
-      const sc=SHOTS[st.i].kind==="putt"&&st.ph!=="pre"||st.i>=2?.4:1;ball.scale.setScalar(sc);shadow.scale.setScalar(sc);ball.position.copy(V(b.px,b.py,b.h+.45*sc));shadow.position.copy(V(b.px,b.py,.08));
+      const sc=SHOTS[st.i].kind==="putt"?.4:1;ball.scale.setScalar(sc);shadow.scale.setScalar(sc);ball.position.copy(V(b.px,b.py,b.h+.45*sc));shadow.position.copy(V(b.px,b.py,.08));
       R.render(scene,camera);}};}
 
 /* ---------- player ---------- */
@@ -264,7 +313,7 @@ function frame(now){const dt=Math.min(100,now-last);last=now;if(playing){t+=dt;i
   const st=stateAt(t);hud(st);$("scrub").value=Math.round(t/TOTAL*1000);$("play").textContent=playing?"Jeda":t>=TOTAL?"Putar ulang":"Lanjut";
   if(view==="2d")draw2(st);else if(r3)r3.draw(st,jump);jump=false;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
-window.__replay={stateAt,SHOTS,TOTAL};
+window.__replay={stateAt,SHOTS,TOTAL,RND,HN};
 </script>
 </body>
 </html>

@@ -845,7 +845,10 @@ function recordHistory(){const sc=H18.map((_,i)=>holeScore(peek(i+1)));const n=s
   const e={id:state.id,date:state.id,holes:ROUND,course:C.id,courseName:C.name,golfer:state.golfer||"",caddy:state.caddy||"",tee:TEES[teeI].name,brk:BRK,par,scores:sc,n,total:tot,vsPar:tot-parPlayed};
   /* shot statistics for the Statistik page (23 Nov 2026): full swings per club by result, short game shots by result, putts per hole */
   const shots={},sg={};H18.forEach((_,i)=>(peek(i+1).log||[]).forEach(x=>{const o=x.s?sg:(shots[x.c]=shots[x.c]||{});o[x.r]=(o[x.r]||0)+1;}));
-  e.shots=shots;e.short=sg;e.putts=H18.map((_,i)=>sc[i]!=null?peek(i+1).putts:null);e.pars=H18.map(h=>h[0]);
+  e.shots=shots;e.short=sg;
+  /* shot positions per hole for the Replay page (30 Nov 2026) */
+  const r1=p=>p&&[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10];
+  e.track=H18.map((_,i)=>{const h=peek(i+1);return h.log.length||h.putts!=null?{log:h.log.map(x=>Object.assign({b:r1(x.b),c:x.c,r:x.r,s:x.s,l:x.l},x.p?{p:x.p}:{})),ball:r1(h.ball),putts:h.putts,adj:h.adj||0}:null;});e.putts=H18.map((_,i)=>sc[i]!=null?peek(i+1).putts:null);e.pars=H18.map(h=>h[0]);
   const h=readHistory().filter(x=>x.id!==e.id);h.unshift(e);try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,200)));}catch(e2){}if(window.PK)PK.syncSoon();}
 let ROUND=18;try{if(localStorage.getItem("caddy-holes-v1")==="9")ROUND=9;}catch(e){}
 /* holes of this round [a,b): all 18, or one nine: the back nine when play started there, else the front nine */
