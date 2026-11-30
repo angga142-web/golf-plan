@@ -273,6 +273,7 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .doneshare{background:#25d366;color:#fff;height:44px;font-size:18px}
 .donesaved{margin:8px 0 0;text-align:center;font-weight:700;font-size:15px;color:var(--ink2)}.donesaved a{color:var(--sea)}
 .hact{display:flex;gap:6px;margin-top:4px;justify-content:flex-end}
+.pk-has-tabs .card{padding-bottom:6px}.pk-has-tabs .sheet{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}   /* UX test tab bar (nav.js) under the play screen and over the sheets */
 .anasum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}.anasum div{border:2px solid var(--ink);border-radius:10px;padding:6px 8px;background:#fff;font-size:12.5px}.anasum b{display:block;font-family:var(--f-num);font-size:22px}
 .anah{border-bottom:1px solid var(--line);padding:8px 0}.anah>div:first-child{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}.anah .ok{color:#2e7d32}.anah .bad{color:var(--red)}
 .anai{margin:6px 0 0;padding:6px 8px;border-left:4px solid #ffc400;background:#fffbe8;border-radius:6px;font-size:13px}.anai.s3{border-color:var(--red)}.anai .tg{display:inline-block;font:800 11px var(--f-num);background:var(--ink);color:#fff;border-radius:5px;padding:1px 5px;margin-right:5px}.anai .fx{display:block;color:var(--ink2);margin-top:3px}.anai button{margin-top:5px;min-height:34px;padding:0 10px;border-radius:8px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 12.5px var(--f-num);text-transform:uppercase}
@@ -792,7 +793,7 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
 
 
 <script>/* every course is its own file (data/<id>.js, sets window.COURSE_EXT); only the chosen one is loaded, before the app */
-(function(){var ok=["imperial-karawaci","pangkalan-jati","pondok-cabe","cilangkap"],id=null;try{id=localStorage.getItem("caddy-course-v1");}catch(e){}
+(function(){var ok=["imperial-karawaci","pangkalan-jati","pondok-cabe","cilangkap"],id=null;try{id=localStorage.getItem("caddy-course-v1");}catch(e){}try{var qc=new URLSearchParams(location.search).get("c");if(ok.indexOf(qc)>=0)id=qc;}catch(e){}   // ?c=<course>: opened from Evaluasi, the saved course stays
   if(ok.indexOf(id)<0)id="imperial-karawaci";window.COURSE_SEL=id;document.write('<script src="data/'+id+'.js"><\/script>');})();</script>
 <script>
 /* chosen course (start menu); a different course reloads the page */
@@ -1706,11 +1707,25 @@ function anaHole(n,h){const g=G[n],P=g.pin,reg=H18[n-1][0]-2,ck=checks(n,h),out=
   if(h.putts>=3)out.push({n,sev:1,tag:"3 PUTT",t:h.putts+" putt. Latih lag putt: putt pertama mati dalam 1 m."});
   if(h.adj>0)out.push({n,sev:1,tag:"CATATAN",t:"Skor ditambah "+h.adj+" manual: ada pukulan yang tidak tercatat."});
   return{ck,out,sc:holeScore(h)};}
-function openAna(){const rs=anaRounds();let h="";anaRes=[];
+/* Game 1 / Game 2 per round for the Evaluasi page: new key caddy-sm-summary-v1 {roundId:{z1,z2,n,pen,p3}}, this phone only */
+const SKEY="caddy-sm-summary-v1";
+function anaStore(id,res){if(!id||id==="now"&&!state.id)return;const pl=res.filter(Boolean);if(!pl.length)return;const items=pl.flatMap(x=>x.out);
+  let m={};try{m=JSON.parse(localStorage.getItem(SKEY)||"{}")||{};}catch(e){}
+  m[id==="now"?state.id:id]={z1:pl.filter(x=>x.ck.z1).length,z2:pl.filter(x=>x.ck.z2).length,n:pl.length,pen:items.filter(x=>x.tag==="O").length,p3:items.filter(x=>x.tag==="3 PUTT").length,course:C.id};
+  try{localStorage.setItem(SKEY,JSON.stringify(m));}catch(e){}}
+function anaWarm(){let m={};try{m=JSON.parse(localStorage.getItem(SKEY)||"{}")||{};}catch(e){}
+  anaRounds().forEach(R=>{const id=R.id==="now"?state.id:R.id;if(!id||m[id]&&R.id!=="now")return;
+    anaStore(R.id,H18.map((_,i)=>{const t=R.track[i];return t&&(t.log&&t.log.length||t.putts!=null)?anaHole(i+1,t):null;}));});}
+let anaFromEval=false,anaT0=0;
+function openAna(){
+  /* the plans avoid trees, and the tree map of a hole loads only when that hole is opened: load them all first (at most 8 s) */
+  const wait=H18.map((_,i)=>i).filter(i=>{loadFW(i);return FW[i+1]==="loading";});
+  if(wait.length){if(!anaT0)anaT0=Date.now();if(Date.now()-anaT0<8000){$("anaBody").innerHTML='<p class="help">Memuat peta tiap hole…</p>';$("anaSheet").hidden=false;setTimeout(openAna,300);return;}}
+  anaT0=0;const rs=anaRounds();let h="";anaRes=[];
   if(!rs.length)h='<p class="help">Belum ada ronde di '+esc(C.name)+' untuk dianalisa. Main dan catat pukulan dulu, atau pilih lapangan lain di menu awal.</p>';
   else{const R=rs.find(r=>r.id===anaPick)||rs[0];anaPick=R.id;
     if(rs.length>1)h+='<label class="help">Ronde <select id="anaSel">'+rs.map(r=>'<option value="'+r.id+'"'+(r===R?" selected":"")+'>'+esc(r.label)+'</option>').join("")+'</select></label>';
-    anaRes=H18.map((_,i)=>{const t=R.track[i];return t&&(t.log&&t.log.length||t.putts!=null)?anaHole(i+1,t):null;});
+    anaRes=H18.map((_,i)=>{const t=R.track[i];return t&&(t.log&&t.log.length||t.putts!=null)?anaHole(i+1,t):null;});anaStore(R.id,anaRes);
     const pl=anaRes.filter(Boolean),cnt=f=>pl.filter(f).length,items=pl.flatMap(x=>x.out);
     h+='<div class="anasum"><div><b>'+cnt(x=>x.ck.z1)+'/'+pl.length+'</b>Masuk zona ≤'+ZONE+' m dalam regulasi</div><div><b>'+cnt(x=>x.ck.z2)+'/'+pl.length+'</b>Selesai ≤3 dari zona</div><div><b>'+items.filter(x=>x.tag==="O").length+'</b>Penalti (O)</div><div><b>'+items.filter(x=>x.tag==="3 PUTT").length+'</b>Hole 3 putt</div></div>';
     h+='<p class="help">'+(cnt(x=>x.ck.z1)>cnt(x=>x.ck.z2)?'Masuk zona sudah lebih rapi daripada selesai ≤3: fokus latihan chip dan lag putt.':cnt(x=>x.ck.z1)<cnt(x=>x.ck.z2)?'Masalah utama sebelum masuk zona: pilih pukulan tee dan layup yang aman.':'Dua game sama kuat. Lihat pukulan bertanda di bawah.')+'</p>';
@@ -1720,7 +1735,7 @@ function openAna(){const rs=anaRounds();let h="";anaRes=[];
   $("anaBody").innerHTML=h;$("anaSheet").hidden=false;}
 function anaBack(){review=null;sim=false;simBall={};$("simBtn").setAttribute("aria-pressed",false);$("simBtn").textContent="Simulasi";render();openAna();}
 $("anaMenu").addEventListener("click",()=>{menuOpen(false);openAna();});
-$("closeAna").addEventListener("click",()=>{$("anaSheet").hidden=true;});
+$("closeAna").addEventListener("click",()=>{if(anaFromEval){location.href="evaluasi.html";return;}$("anaSheet").hidden=true;});
 $("anaBody").addEventListener("change",ev=>{if(ev.target.id==="anaSel"){anaPick=ev.target.value;openAna();$("anaSheet").scrollTop=0;}});
 $("anaBody").addEventListener("click",ev=>{const bt=ev.target.closest("[data-ana]");if(!bt)return;const [n,i,tag]=bt.dataset.ana.split(":"),x=anaRes[n-1],it=x&&x.out.find(o=>o.i===+i&&o.tag===tag);if(!it)return;
   review=it;sim=true;simBall={[it.n]:it.b};$("simBtn").setAttribute("aria-pressed",true);$("simBtn").textContent="Simulasi ON";$("anaSheet").hidden=true;go(it.n-1);});
@@ -2337,7 +2352,15 @@ renderStart();
   if(!played||Date.now()-(state.updated||0)>16*3600e3)return;
   $("startSheet").hidden=true;let i=H18.findIndex((_,k)=>holeScore(peek(k+1))==null);if(i<0)i=17;
   if(!/^#h\d/.test(location.hash))go(i);else{VB=null;render();}})();
+/* links from the UX test pages (30 Nov 2026): ?ana=<round id> opens Analisa game on that round (Tutup goes back to Evaluasi);
+   ?game=chip|putt opens a mini game (Tutup goes back to Latihan) */
+(function(){const q=new URLSearchParams(location.search),a=q.get("ana"),gm=q.get("game");
+  if(a){$("startSheet").hidden=true;anaFromEval=true;anaPick=state.id&&a===String(state.id)?"now":a;VB=null;render();openAna();}
+  if(gm==="chip"||gm==="putt"){$("startSheet").hidden=true;VB=null;render();if(gm==="chip")openChip();else openPg();
+    $(gm==="chip"?"closeChip":"closePg").addEventListener("click",()=>{location.href="latihan.html";});}
+  setTimeout(()=>{try{anaWarm();}catch(e){}},1500);})();
 </script>
+<script src="nav.js?v=1" data-ux="on" data-flow="1"></script>
 
 </body>
 </html>
