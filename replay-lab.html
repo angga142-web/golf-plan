@@ -7,6 +7,7 @@
 <title>Replay Lab · Parkutut</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
+<script src="auth.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@500;600;700;800&display=swap">
 <style>
@@ -59,7 +60,8 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .holes a{flex:0 0 auto;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;background:var(--mist);color:var(--ink);font:800 18px var(--f-num);text-decoration:none}
 .holes a[aria-current]{background:var(--gold)}
 .holes a.no{opacity:.35;pointer-events:none}
-.openf{display:flex;align-items:center;justify-content:center;min-height:44px;margin-bottom:4px;border:2px dashed var(--line);border-radius:12px;color:var(--ink2);font:800 17px var(--f-num);text-transform:uppercase;cursor:pointer}
+.sels{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sels select{min-width:0}
 </style>
 <link rel="stylesheet" href="watercolor.css?v=1">
 </head>
@@ -67,8 +69,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
 <header><a href="home.html">‹ Beranda</a><h1>Replay Lab</h1></header>
 <div class="wrap">
-  <div class="pick" id="pick" hidden><select id="roundSel" aria-label="Pilih ronde"></select><nav class="holes" id="holes" aria-label="Pilih hole"></nav></div>
-  <label class="openf">Buka file ronde<input type="file" id="roundFile" accept=".json,application/json" hidden></label><p class="vmsg" id="fileMsg" role="status"></p>
+  <div class="pick" id="pick" hidden><div class="sels"><select id="courseSel" aria-label="Pilih lapangan"></select><select id="roundSel" aria-label="Pilih ronde"></select></div><nav class="holes" id="holes" aria-label="Pilih hole"></nav></div>
   <div class="tabs" role="group" aria-label="Pilih tampilan replay"><button type="button" data-v="2d" aria-pressed="true">2D miring</button><button type="button" data-v="3d" aria-pressed="false">3D</button></div>
   <div class="stage" id="stage">
     <canvas id="c2" aria-label="Replay 2D"></canvas>
@@ -95,29 +96,33 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 /* ---------- which round and hole: rounds recorded by Caddy on this phone (history entries carry each hole's shots in
    "track"; the round still open in Caddy is read from its own key). Without any recorded hole the old simulated hole 10 is shown. */
 const Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
-/* a round saved from Caddy ("Simpan data ronde", a .json file) is put back into this phone's round history, then opened */
-$("roundFile").addEventListener("change",async ev=>{const f=ev.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text()),e=d&&d.app==="parkutut"&&d.type==="round"&&d.round;if(!e||!e.id||!Array.isArray(e.scores))throw 0;
-    let h=[];try{h=JSON.parse(localStorage.getItem("caddy-history-v1")||"[]");}catch{}
-    h=h.filter(x=>x.id!==e.id);h.push(e);h.sort((a,b)=>b.id-a.id);localStorage.setItem("caddy-history-v1",JSON.stringify(h.slice(0,200)));
-    if(!(e.track||[]).some(t=>t&&t.log&&t.log.length)){$("fileMsg").textContent="Ronde "+(e.courseName||"")+" tersimpan ke riwayat (skor dan statistik), tapi file ini tidak punya posisi pukulan untuk replay.";return;}
-    location.search="?r="+e.id;
-  }catch(err){$("fileMsg").textContent="File ini bukan data ronde Parkutut.";}});
 const NAMES={"imperial-karawaci":"Imperial Karawaci","pangkalan-jati":"Pangkalan Jati","pondok-cabe":"Pondok Cabe","cilangkap":"Cilangkap"},COURSES=Object.keys(NAMES);
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch{return null;}};
-const rounds=(rd("caddy-history-v1")||[]).filter(e=>COURSES.includes(e.course)).map(e=>({id:e.id,course:e.course,name:e.courseName,total:e.total,track:e.track}));
-COURSES.forEach(c=>{const st=rd("caddy-"+c+"-v1");if(!st||!st.holes)return;const t=[];for(let n=1;n<=18;n++){const h=st.holes[n];t.push(h&&(h.log&&h.log.length||h.putts!=null)?h:null);}
-  if(!t.some(Boolean))return;const r=rounds.find(x=>x.id===st.id&&x.course===c);if(r)r.track=t;else rounds.unshift({id:st.id||st.updated||0,course:c,name:"",track:t});});
 const played=r=>(r.track||[]).map((h,i)=>h&&h.log&&h.log.length&&h.log.every(e=>Array.isArray(e.b))?i+1:0).filter(Boolean);
-const mine=rounds.filter(r=>played(r).length).sort((a,b)=>b.id-a.id);
+/* every round on this phone, from every course (with an account auth.js brings the account's rounds in); rp = has shot positions */
+function allRounds(){const rs=(rd("caddy-history-v1")||[]).filter(e=>COURSES.includes(e.course)).map(e=>({id:e.id,course:e.course,name:e.courseName,total:e.total,track:e.track}));
+  COURSES.forEach(c=>{const st=rd("caddy-"+c+"-v1");if(!st||!st.holes)return;const t=[];for(let n=1;n<=18;n++){const h=st.holes[n];t.push(h&&(h.log&&h.log.length||h.putts!=null)?h:null);}
+    if(!t.some(Boolean))return;const r=rs.find(x=>x.id===st.id&&x.course===c);if(r)r.track=t;else rs.push({id:st.id||st.updated||0,course:c,name:"",track:t});});
+  rs.forEach(r=>r.rp=played(r).length>0);return rs.sort((a,b)=>b.id-a.id);}
+const mine=allRounds().filter(r=>r.rp);
 const RND=mine.find(r=>String(r.id)===Q.get("r"))||mine[0]||null,DEMO=!RND;
 const CID=DEMO?"pangkalan-jati":RND.course;
 await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="data/"+CID+".js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
 const EXT=window.COURSE_EXT,HN=DEMO?10:(played(RND).includes(+Q.get("h"))?+Q.get("h"):played(RND)[0]),N=String(HN),G=EXT.geo[N],S=G.scale,PIN=G.pin,IMG_TOP=G.top,IMG_H=G.bot-G.top;
 const PAR=EXT.holes[HN-1][0];
-if(!DEMO){$("pick").hidden=false;const sel=$("roundSel"),fmt=id=>id>1e11?new Date(id).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"Ronde sekarang";
-  mine.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=fmt(r.id)+" · "+NAMES[r.course]+(r.total?" · skor "+r.total:"");o.selected=r===RND;sel.appendChild(o);});
-  sel.addEventListener("change",()=>{location.search="?r="+sel.value;});
+/* picker: course first (all four, with how many rounds), then that course's rounds; rounds without shot positions are listed but greyed */
+const fmt=id=>id>1e11?new Date(id).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"Ronde sekarang";
+let pickC=RND?RND.course:null;
+function fillPick(){const rs=allRounds();if(!rs.length){$("pick").hidden=true;return;}$("pick").hidden=false;
+  if(!pickC)pickC=(rs.find(r=>r.rp)||rs[0]).course;
+  $("courseSel").innerHTML=COURSES.map(c=>{const n=rs.filter(r=>r.course===c).length;return '<option value="'+c+'"'+(c===pickC?" selected":"")+(n?"":" disabled")+'>'+NAMES[c]+" ("+n+")"+'</option>';}).join("");
+  const here=RND&&RND.course===pickC;
+  $("roundSel").innerHTML=(here?"":'<option value="" selected disabled>Pilih ronde</option>')+rs.filter(r=>r.course===pickC).map(r=>'<option value="'+r.id+'"'+(here&&r.id===RND.id?" selected":"")+(r.rp?"":" disabled")+'>'+fmt(r.id)+(r.total?" · skor "+r.total:"")+(r.rp?"":" · tanpa rekaman pukulan")+'</option>').join("");}
+$("courseSel").addEventListener("change",()=>{pickC=$("courseSel").value;const f=allRounds().find(r=>r.course===pickC&&r.rp);if(f)location.search="?r="+f.id;else fillPick();});
+$("roundSel").addEventListener("change",()=>{if($("roundSel").value)location.search="?r="+$("roundSel").value;});
+window.addEventListener("parkutut-synced",()=>{if(DEMO&&allRounds().some(r=>r.rp))location.reload();else fillPick();});
+fillPick();
+if(!DEMO){
   $("holes").innerHTML=Array.from({length:18},(_,i)=>i+1).map(n=>'<a href="?r='+RND.id+'&h='+n+'"'+(n===HN?' aria-current="true"':'')+(played(RND).includes(n)?'':' class="no"')+'>'+n+'</a>').join("");
   $("holes").querySelector("[aria-current]")?.scrollIntoView({inline:"center",block:"nearest"});}
 $("note").textContent=DEMO?"Contoh simulasi. Catat pukulan di Parkutut Caddy, lalu replay ronde kamu muncul di sini.":"Dari rekaman Caddy: posisi bola, stick dan hasil tiap pukulan. Tinggi dan lengkung bola digambar dari stick dan status (draw/fade); posisi putt diperkirakan dari jumlah putt. Kontur 3D dari DEMNAS BIG, dibesarkan 2×.";
