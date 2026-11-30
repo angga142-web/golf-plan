@@ -22,6 +22,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .tabs button[aria-pressed="true"]{background:var(--sea);color:#fff}
 .stage{position:relative;height:min(68vh,600px);min-height:380px;border-radius:16px;overflow:hidden;background:#19462a}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage canvas[hidden]{display:none}
 .hud{position:absolute;left:10px;top:10px;background:rgba(12,22,45,.82);border-radius:99px;padding:5px 12px;font:800 15px var(--f-num);text-transform:uppercase;letter-spacing:.4px;pointer-events:none}
 .hud,.shot,.end,.loading{color:#fff}
 .hud b{color:var(--gold)}
@@ -82,7 +83,8 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
     </form></div>
   </div>
   <div class="ctrl"><button type="button" id="play">Putar ulang</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Geser waktu replay"></div>
-  <button type="button" class="vid" id="vidBtn">Download video</button><p class="vmsg" id="vidMsg" role="status"></p>
+  <button type="button" class="vid" id="vidBtn">Download video</button>
+  <button type="button" class="vid" id="nineBtn" hidden></button><p class="vmsg" id="vidMsg" role="status"></p>
   <p class="note" id="note"></p>
 </div>
 <script type="module">
@@ -317,11 +319,14 @@ async function make3(){
 
 /* ---------- player ---------- */
 let view="2d",t=0,playing=true,last=performance.now(),jump=true;
+const VIEW_KEY="replay-view-v1";   // 2D or 3D, kept when another hole or round is opened
 size();addEventListener("resize",()=>{size();jump=true;});
 $("loading").hidden=true;
 document.querySelector(".tabs").addEventListener("click",async e=>{const b=e.target.closest("[data-v]");if(!b||b.dataset.v===view)return;
-  vidFile=null;$("vidBtn").textContent="Download video";$("vidMsg").textContent="";
+  resetVid();
   view=b.dataset.v;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  try{localStorage.setItem(VIEW_KEY,view);}catch{}
+  $("nineBtn").hidden=view!=="2d"||!NINE_OK;
   $("c2").hidden=view!=="2d";$("c3").hidden=view!=="3d";$("lock").hidden=true;
   if(view==="3d"&&!member()){$("lock").hidden=false;$("vcode").focus();return;}
   await open3();});
@@ -343,48 +348,138 @@ $("play").addEventListener("click",()=>{if(t>=TOTAL){t=0;jump=true;playing=true;
 $("scrub").addEventListener("input",()=>{t=$("scrub").value/1000*TOTAL;playing=false;jump=true;});
 /* ---------- video: the replay plays once from the start while the view plus its captions are drawn onto one canvas and recorded
    in the phone (MediaRecorder). MP4 where the browser can (WhatsApp and iPhone play it), otherwise WebM. */
-let rec=null,vidFile=null;
+let rec=null;
 const MIME=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
 if(!MIME){$("vidBtn").hidden=true;}
+/* ---------- nine-hole video (2D): the nine this hole is in, on one zoomed-out map. Each hole's Caddy image is placed by its
+   pixel -> lat/lng map (pxmap), so the holes sit where they really are, then every recorded shot is flown, hole after hole. */
+let nine=null;
+const NINE=Array.from({length:9},(_,i)=>(HN<=9?1:10)+i),NINE_PLAYED=DEMO?[]:NINE.filter(n=>played(RND).includes(n)),NINE_OK=!!MIME&&NINE_PLAYED.length>0;
+const NINE_LABEL="Video hole "+NINE[0]+"–"+NINE[8]+" · peta penuh";
+$("nineBtn").textContent=NINE_LABEL;$("nineBtn").hidden=!NINE_OK;
+const sgn=d=>(d>0?"+":"")+d;
+async function makeNine(){
+  const r0=EXT.pxmap[NINE[0]].ref,KX=111320*Math.cos(r0[0]*Math.PI/180),KY=110574,A={};
+  // hole pixel -> metres east / south of hole NINE[0]'s reference point, as a canvas transform
+  NINE.forEach(n=>{const p=EXT.pxmap[n],[[a,b],[c,d]]=p.m,dt=(a*d-b*c)*1e5,e0=(p.ref[1]-r0[1])*KX,s0=-(p.ref[0]-r0[0])*KY;
+    const ea=-KX*c/dt,eb=KX*a/dt,sa=-KY*d/dt,sb=KY*b/dt;A[n]=[ea,sa,eb,sb,e0-ea*p.o[0]-eb*p.o[1],s0-sa*p.o[0]-sb*p.o[1]];});
+  const W2=(n,p)=>{const m=A[n];return[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]];};
+  // hole images with the grey outside the course made see-through, so neighbouring holes do not cover each other
+  const imgs={};await Promise.all(NINE.map(async n=>{const im=new Image();im.src=EXT.maps[n-1].src;await im.decode();
+    const c=document.createElement("canvas");c.width=600;c.height=Math.round(600*im.height/im.width);const x=c.getContext("2d");
+    x.drawImage(im,6,6,im.width-12,im.height-12,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),a=d.data;
+    for(let i=0;i<a.length;i+=4)if(a[i]>195&&a[i+1]>195&&a[i+2]>195&&Math.abs(a[i]-a[i+2])<24)a[i+3]=0;
+    x.putImageData(d,0,0);imgs[n]=c;}));
+  // shots, the same flight shape as the single-hole replay, seen from above
+  const holes=NINE.map(n=>{const g=EXT.geo[n],h=RND.track[n-1],par=EXT.holes[n-1][0];
+    const score=h&&h.putts!=null?h.log.reduce((a,e)=>a+(e.r==="pen"?2:1),0)+h.putts+(h.adj||0):null;
+    const o={n,par,score,tee:W2(n,g.tee),pin:W2(n,g.pin),shots:[],dur:0};
+    if(!NINE_PLAYED.includes(n))return o;
+    const L=h.log,Sx=g.scale,P=g.pin,end=h.putts===0?P:(h.ball||P),dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/Sx;let no=0;
+    o.tee=W2(n,L[0].b);
+    L.forEach((e,k)=>{no+=e.r==="pen"?2:1;const from=e.b,to=k+1<L.length?L[k+1].b:end,d=dd(from,to);if(e.r==="pen"||d<1)return;
+      const short=e.s||d<60,weak=e.r==="duff"||e.r==="top",cv=d<40?0:(e.r==="L"?-4:e.r==="R"?4:0)*Math.min(1,d/150),cf=weak?.35:short?.6:.88;
+      const Lp=lerp2(from,to,cf),len=Math.hypot(Lp[0]-from[0],Lp[1]-from[1])||1,pp=[-(Lp[1]-from[1])/len,(Lp[0]-from[0])/len];
+      const C=[(from[0]+Lp[0])/2+pp[0]*cv*Sx*2,(from[1]+Lp[1])/2+pp[1]*cv*Sx*2],pts=[];
+      for(let i=0;i<=24;i++){const u=i/24,a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;pts.push(W2(n,[a*from[0]+b*C[0]+c*Lp[0],a*from[1]+b*C[1]+c*Lp[1]]));}
+      if(dd(Lp,to)>.5)for(let i=1;i<=4;i++)pts.push(W2(n,lerp2(Lp,to,i/4)));
+      o.shots.push({pts,no,txt:(e.c||"Pukulan")+" · "+Math.round(d)+" m",dur:Math.min(1400,600+d*2.5)});});
+    if(h.putts>0&&dd(end,P)>.3)o.shots.push({pts:[W2(n,end),W2(n,P)],no:no+1,txt:h.putts+" putt",dur:600});
+    o.dur=600+o.shots.reduce((a,s)=>a+s.dur+200,0)+1200;return o;});
+  const PL=holes.filter(o=>o.shots.length),T_NE=4200,T=PL.reduce((a,o)=>a+o.dur,0)+T_NE;
+  // camera: fixed, turned to the angle that shows the whole nine biggest on this screen
+  const all=holes.flatMap(o=>[o.tee,o.pin,...o.shots.flatMap(s=>s.pts)]),TOPM=54,BOTM=124;let cam=null;
+  for(let d=0;d<180;d+=3){const r=d*Math.PI/180,ca=Math.cos(r),sa=Math.sin(r);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    all.forEach(p=>{const X=p[0]*ca-p[1]*sa,Y=p[0]*sa+p[1]*ca;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);});
+    const z=Math.min((W-24)/(x1-x0+80),(H-TOPM-BOTM)/(y1-y0+80));if(!cam||z>cam.z)cam={r,ca,sa,z,cx:(x0+x1)/2,cy:(y0+y1)/2};}
+  const SX=W/2,SY=TOPM+(H-TOPM-BOTM)/2,S2=p=>[SX+cam.z*(p[0]*cam.ca-p[1]*cam.sa-cam.cx),SY+cam.z*(p[0]*cam.sa+p[1]*cam.ca-cam.cy)];
+  const top=EXT.name+" · Hole "+NINE[0]+"–"+NINE[8],scored=holes.filter(o=>o.score!=null);
+  const prev={top:$("hudTop").innerHTML,b:$("endB").textContent,p:$("endP").textContent};
+  function draw(t){const x=x2;x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle="#19462a";x.fillRect(0,0,W,H);
+    x.save();x.translate(SX,SY);x.scale(cam.z,cam.z);x.translate(-cam.cx,-cam.cy);x.rotate(cam.r);x.imageSmoothingQuality="high";
+    NINE.forEach(n=>{const g=EXT.geo[n];x.save();x.transform(...A[n]);x.drawImage(imgs[n],0,g.top,1080,g.bot-g.top);x.restore();});x.restore();
+    let j=0,lt=t;while(j<PL.length&&lt>=PL[j].dur){lt-=PL[j].dur;j++;}
+    const fin=o=>PL.indexOf(o)<j||PL.indexOf(o)===j&&lt>o.dur-1200||j>=PL.length;
+    const line=(pts,w,c)=>{x.beginPath();pts.forEach((p,i)=>{const q=S2(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});x.lineWidth=w;x.strokeStyle=c;x.stroke();};
+    x.lineCap=x.lineJoin="round";let ball=null,cur=null;
+    PL.forEach((o,k)=>{if(k>j)return;let tt=k<j?Infinity:lt-600;if(k===j)ball=o.tee;
+      o.shots.forEach(s=>{if(tt<=0)return;const f=Math.min(1,tt/s.dur),u=1-Math.pow(1-f,1.35);tt-=s.dur+200;let p=s.pts;
+        if(f<1){const m=u*(p.length-1),i=Math.floor(m);p=p.slice(0,i+1).concat([lerp2(p[i],p[i+1],m-i)]);}
+        if(k===j){ball=p.at(-1);cur=s;}
+        const now=k===j;line(p,now?7:5,now?"rgba(255,196,0,.35)":"rgba(255,196,0,.18)");line(p,now?2.8:2,now?"#ffc400":"rgba(255,196,0,.8)");line(p,.9,"rgba(255,255,255,.9)");});
+      if(k===j&&fin(o))ball=null;});
+    // hole numbers at the tees, scores at the greens
+    x.textAlign="center";x.textBaseline="middle";
+    holes.forEach(o=>{const q=S2(o.tee),on=PL[j]===o;x.fillStyle=on?"#ffc400":"rgba(12,22,45,.85)";x.beginPath();x.arc(q[0],q[1],9,0,7);x.fill();
+      x.fillStyle=on?"#0c162d":"#fff";x.font='800 12px "Barlow Condensed","Arial Narrow",Arial,sans-serif';x.fillText(o.n,q[0],q[1]+.5);
+      if(o.score==null||!(o.shots.length?fin(o):j>=PL.length))return;const d=o.score-o.par,g=S2(o.pin);
+      x.fillStyle=d<0?"#e0242c":d===0?"#fff":d===1?"#3d6fd1":"#0c162d";x.beginPath();x.arc(g[0],g[1],11,0,7);x.fill();x.lineWidth=1.5;x.strokeStyle=d>1?"#ffc400":"rgba(12,22,45,.6)";x.stroke();
+      x.fillStyle=d===0?"#0c162d":"#fff";x.font='800 13px "Barlow Condensed","Arial Narrow",Arial,sans-serif';x.fillText(sgn(d),g[0],g[1]+.5);});
+    x.textAlign="left";x.textBaseline="alphabetic";
+    if(ball){const q=S2(ball);x.fillStyle="#fff";x.strokeStyle="rgba(12,22,45,.7)";x.lineWidth=1.2;x.beginPath();x.arc(q[0],q[1],3.6,0,7);x.fill();x.stroke();}
+    // captions
+    const done=scored.filter(o=>o.shots.length?fin(o):j>=PL.length),tot=done.reduce((a,o)=>a+o.score,0),vs=done.reduce((a,o)=>a+o.score-o.par,0);
+    const sub=done.length?"Total "+tot+" ("+sgn(vs)+") setelah "+done.length+" hole":"";
+    let q=null,end=null;
+    if(j<PL.length){const o=PL[j];q=["Hole "+o.n+" · Par "+o.par+(fin(o)&&o.score!=null?" · "+NAME(o.score-o.par):cur?" · Pukulan "+cur.no:""),fin(o)?sub:cur?cur.txt:sub];}
+    else end={a:clamp((lt-500)/500,0,1),b:tot+" · "+sgn(vs),p:"Hole "+NINE[0]+"–"+NINE[8]+" · "+scored.map(o=>"H"+o.n+" "+sgn(o.score-o.par)).join(" · ")};
+    $("hudTop").textContent=top;const hh=q?q[0]+"<small>"+q[1]+"</small>":"";if(hh!==lastHud){shotEl.innerHTML=hh;shotEl.style.opacity=hh?1:0;lastHud=hh;}
+    if(end){$("endB").textContent=end.b;$("endP").textContent=end.p;}endEl.classList.toggle("on",!!end&&end.a>.5);
+    return{top,q,end};}
+  return{t:0,T,draw,stop(){$("hudTop").innerHTML=prev.top;$("endB").textContent=prev.b;$("endP").textContent=prev.p;lastHud="";}};}
 function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
 function wrapText(x,txt,cx,y,maxW,lh){const words=txt.split(" ");let line="",n=0;for(const w of words){const tt=line?line+" "+w:w;if(x.measureText(tt).width>maxW&&line){x.fillText(line,cx,y+n*lh);n++;line=w;}else line=tt;}x.fillText(line,cx,y+n*lh);}
-function compose(st){const c=rec.cv,x=rec.x,w=c.width,h=c.height,u=w/375,src=view==="2d"?$("c2"):$("c3");
+function compose(st,o){const c=rec.cv,x=rec.x,w=c.width,h=c.height,u=w/375,src=view==="2d"?$("c2"):$("c3");
+  o=o||{top:EXT.name+" · Hole "+HN+" · Par "+PAR+" · "+EXT.holes[HN-1][3]+" m",q:hudText(st),end:st.ph==="end"?{a:clamp((st.f-.25)/.15,0,1),b:$("endB").textContent,p:$("endP").textContent}:null};
   x.drawImage(src,0,0,w,h);x.textBaseline="alphabetic";
   const NUM='"Barlow Condensed","Arial Narrow",Arial,sans-serif',BODY='"Barlow",Arial,sans-serif';
   // top pill
-  x.font="800 "+15*u+"px "+NUM;const top=(EXT.name+" · Hole "+HN+" · Par "+PAR+" · "+EXT.holes[HN-1][3]+" m").toUpperCase(),tw=x.measureText(top).width;
+  x.font="800 "+15*u+"px "+NUM;const top=o.top.toUpperCase(),tw=x.measureText(top).width;
   x.fillStyle="rgba(12,22,45,.82)";rrect(x,10*u,10*u,tw+24*u,28*u,14*u);x.fill();x.fillStyle="#fff";x.textAlign="left";x.fillText(top,22*u,30*u);
   // shot caption
-  const q=hudText(st);if(q){const g=x.createLinearGradient(0,h-110*u,0,h);g.addColorStop(0,"rgba(12,22,45,0)");g.addColorStop(1,"rgba(12,22,45,.85)");x.fillStyle=g;x.fillRect(0,h-110*u,w,110*u);
+  const q=o.q;if(q){const g=x.createLinearGradient(0,h-110*u,0,h);g.addColorStop(0,"rgba(12,22,45,0)");g.addColorStop(1,"rgba(12,22,45,.85)");x.fillStyle=g;x.fillRect(0,h-110*u,w,110*u);
     x.fillStyle="#fff";x.font="800 "+26*u+"px "+NUM;x.fillText(q[0].toUpperCase(),14*u,h-40*u);x.fillStyle="#c9d2e3";x.font="600 "+14*u+"px "+BODY;x.fillText(q[1],14*u,h-17*u);}
   // end card
-  if(st.ph==="end"){x.globalAlpha=clamp((st.f-.25)/.15,0,1);const bx=16*u,bw=w-32*u,bh=118*u,by=h-16*u-bh;
+  if(o.end){x.globalAlpha=o.end.a;const bx=16*u,bw=w-32*u,bh=118*u,by=h-16*u-bh;
     x.fillStyle="rgba(12,22,45,.9)";rrect(x,bx,by,bw,bh,18*u);x.fill();x.lineWidth=2*u;x.strokeStyle="#ffc400";x.stroke();
-    x.textAlign="center";x.fillStyle="#ffc400";x.font="800 "+54*u+"px "+NUM;x.fillText($("endB").textContent.toUpperCase(),w/2,by+62*u);
-    x.fillStyle="#e2e8f2";x.font="600 "+14*u+"px "+BODY;wrapText(x,$("endP").textContent,w/2,by+88*u,bw-28*u,18*u);x.globalAlpha=1;x.textAlign="left";}
+    x.textAlign="center";x.fillStyle="#ffc400";x.font="800 "+54*u+"px "+NUM;x.fillText(o.end.b.toUpperCase(),w/2,by+62*u);
+    x.fillStyle="#e2e8f2";x.font="600 "+14*u+"px "+BODY;wrapText(x,o.end.p,w/2,by+88*u,bw-28*u,18*u);x.globalAlpha=1;x.textAlign="left";}
   x.fillStyle="rgba(255,255,255,.75)";x.font="700 "+12*u+"px "+BODY;x.textAlign="right";x.fillText("parkutut.com",w-12*u,58*u);x.textAlign="left";}
-function setBusy(on){["play","scrub"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".tabs button").forEach(b=>b.disabled=on);}
-$("vidBtn").addEventListener("click",async()=>{
-  if(vidFile){   // second tap after recording: share the file (the share sheet needs a tap), or save it
-    if(navigator.canShare&&navigator.canShare({files:[vidFile]})){try{await navigator.share({files:[vidFile]});return;}catch(e){if(e&&e.name==="AbortError")return;}}
-    const a=document.createElement("a");a.href=URL.createObjectURL(vidFile);a.download=vidFile.name;a.click();return;}
-  if(rec||(view==="3d"&&!r3))return;
+function setBusy(on){["play","scrub","vidBtn","nineBtn"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".tabs button").forEach(b=>b.disabled=on);}
+function resetVid(){$("vidBtn")._file=$("nineBtn")._file=null;$("vidBtn").textContent="Download video";$("nineBtn").textContent=NINE_LABEL;$("vidMsg").textContent="";}
+function endNine(){if(!nine)return;nine.stop();nine=null;t=0;playing=true;jump=true;}
+async function vidTap(btn,prep){
+  const f=btn._file;
+  if(f){   // second tap after recording: share the file (the share sheet needs a tap), or save it
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return;}catch(e){if(e&&e.name==="AbortError")return;}}
+    const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();return;}
+  if(rec)return;const name=await prep();if(!name)return;
   const src=view==="2d"?$("c2"):$("c3"),cv=document.createElement("canvas");cv.width=src.width&~1;cv.height=src.height&~1;
-  let mr;try{mr=new MediaRecorder(cv.captureStream(30),{mimeType:MIME,videoBitsPerSecond:5e6});}catch(e){$("vidMsg").textContent="HP ini belum bisa merekam video.";return;}
+  let mr;try{mr=new MediaRecorder(cv.captureStream(30),{mimeType:MIME,videoBitsPerSecond:5e6});}catch(e){endNine();$("vidMsg").textContent="HP ini belum bisa merekam video.";return;}
   const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-  mr.onstop=()=>{const ext=MIME.startsWith("video/mp4")?"mp4":"webm",blob=new Blob(chunks,{type:MIME.split(";")[0]});
-    vidFile=new File([blob],"parkutut-replay-"+CID+"-hole"+HN+"-"+view+"."+ext,{type:blob.type});rec=null;setBusy(false);
-    const a=document.createElement("a");a.href=URL.createObjectURL(vidFile);a.download=vidFile.name;a.click();
-    const sh=navigator.canShare&&navigator.canShare({files:[vidFile]});$("vidBtn").textContent=sh?"Bagikan video":"Simpan video lagi";$("vidBtn").disabled=false;
+  mr.onstop=()=>{const ext=MIME.startsWith("video/mp4")?"mp4":"webm",blob=new Blob(chunks,{type:MIME.split(";")[0]}),file=new File([blob],name+"."+ext,{type:blob.type});
+    btn._file=file;rec=null;endNine();setBusy(false);
+    const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+    const sh=navigator.canShare&&navigator.canShare({files:[file]});btn.textContent=sh?"Bagikan video":"Simpan video lagi";
     $("vidMsg").textContent="Video siap ("+(blob.size/1e6).toFixed(1)+" MB, "+ext.toUpperCase()+")."+(sh?" Ketuk Bagikan video untuk kirim ke WhatsApp.":"");};
-  rec={mr,cv,x:cv.getContext("2d")};setBusy(true);$("vidBtn").disabled=true;$("vidMsg").textContent="Merekam video… biarkan layar tetap menyala.";
-  t=0;playing=true;jump=true;compose(stateAt(0));mr.start(500);});
-function frame(now){const dt=Math.min(100,now-last);last=now;if(playing){t+=dt;if(t>=TOTAL){t=TOTAL;playing=false;}}
+  rec={mr,cv,x:cv.getContext("2d"),btn};setBusy(true);$("vidMsg").textContent="Merekam video… biarkan layar tetap menyala.";
+  if(nine)compose(null,nine.draw(0));else{t=0;playing=true;jump=true;compose(stateAt(0));}
+  mr.start(500);}
+$("vidBtn").addEventListener("click",()=>vidTap($("vidBtn"),()=>view==="3d"&&!r3?null:"parkutut-replay-"+CID+"-hole"+HN+"-"+view));
+$("nineBtn").addEventListener("click",()=>vidTap($("nineBtn"),async()=>{$("loading").textContent="Menyiapkan peta 9 hole…";$("loading").hidden=false;
+  try{nine=await makeNine();return "parkutut-replay-"+CID+"-hole"+NINE[0]+"-"+NINE[8];}
+  catch(e){$("vidMsg").textContent="Peta 9 hole tidak bisa dibuat: "+e.message;return null;}finally{$("loading").hidden=true;}}));
+function frame(now){const dt=Math.min(100,now-last);last=now;
+  if(nine){nine.t=Math.min(nine.T,nine.t+dt);const o=nine.draw(nine.t);
+    if(rec){compose(null,o);rec.btn.textContent="Merekam "+Math.round(nine.t/nine.T*100)+"%";if(nine.t>=nine.T&&rec.mr.state==="recording")rec.mr.stop();}
+    requestAnimationFrame(frame);return;}
+  if(playing){t+=dt;if(t>=TOTAL){t=TOTAL;playing=false;}}
   const st=stateAt(t);hud(st);$("scrub").value=Math.round(t/TOTAL*1000);$("play").textContent=playing?"Jeda":t>=TOTAL?"Putar ulang":"Lanjut";
   if(view==="2d")draw2(st);else if(r3)r3.draw(st,jump);jump=false;
-  if(rec){compose(st);$("vidBtn").textContent="Merekam "+Math.round(t/TOTAL*100)+"%";if(!playing&&rec.mr.state==="recording")rec.mr.stop();}
+  if(rec){compose(st);rec.btn.textContent="Merekam "+Math.round(t/TOTAL*100)+"%";if(!playing&&rec.mr.state==="recording")rec.mr.stop();}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
+try{if(localStorage.getItem(VIEW_KEY)==="3d"&&member())document.querySelector('.tabs [data-v="3d"]').click();}catch{}
 window.__replay={stateAt,SHOTS,TOTAL,RND,HN};
 </script>
 </body>
