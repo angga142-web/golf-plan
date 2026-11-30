@@ -55,6 +55,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .holes a{flex:0 0 auto;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;background:var(--mist);color:var(--ink);font:800 18px var(--f-num);text-decoration:none}
 .holes a[aria-current]{background:var(--gold)}
 .holes a.no{opacity:.35;pointer-events:none}
+.openf{display:flex;align-items:center;justify-content:center;min-height:44px;margin-bottom:4px;border:2px dashed var(--line);border-radius:12px;color:var(--ink2);font:800 17px var(--f-num);text-transform:uppercase;cursor:pointer}
 </style>
 <link rel="stylesheet" href="watercolor.css?v=1">
 </head>
@@ -63,6 +64,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 <header><a href="home.html">‹ Beranda</a><h1>Replay Lab</h1></header>
 <div class="wrap">
   <div class="pick" id="pick" hidden><select id="roundSel" aria-label="Pilih ronde"></select><nav class="holes" id="holes" aria-label="Pilih hole"></nav></div>
+  <label class="openf">Buka file ronde<input type="file" id="roundFile" accept=".json,application/json" hidden></label><p class="vmsg" id="fileMsg" role="status"></p>
   <div class="tabs" role="group" aria-label="Pilih tampilan replay"><button type="button" data-v="2d" aria-pressed="true">2D miring</button><button type="button" data-v="3d" aria-pressed="false">3D</button></div>
   <div class="stage" id="stage">
     <canvas id="c2" aria-label="Replay 2D"></canvas>
@@ -87,6 +89,14 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 /* ---------- which round and hole: rounds recorded by Caddy on this phone (history entries carry each hole's shots in
    "track"; the round still open in Caddy is read from its own key). Without any recorded hole the old simulated hole 10 is shown. */
 const Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+/* a round saved from Caddy ("Simpan data ronde", a .json file) is put back into this phone's round history, then opened */
+$("roundFile").addEventListener("change",async ev=>{const f=ev.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text()),e=d&&d.app==="parkutut"&&d.type==="round"&&d.round;if(!e||!e.id||!Array.isArray(e.scores))throw 0;
+    let h=[];try{h=JSON.parse(localStorage.getItem("caddy-history-v1")||"[]");}catch{}
+    h=h.filter(x=>x.id!==e.id);h.push(e);h.sort((a,b)=>b.id-a.id);localStorage.setItem("caddy-history-v1",JSON.stringify(h.slice(0,200)));
+    if(!(e.track||[]).some(t=>t&&t.log&&t.log.length)){$("fileMsg").textContent="Ronde "+(e.courseName||"")+" tersimpan ke riwayat (skor dan statistik), tapi file ini tidak punya posisi pukulan untuk replay.";return;}
+    location.search="?r="+e.id;
+  }catch(err){$("fileMsg").textContent="File ini bukan data ronde Parkutut.";}});
 const NAMES={"imperial-karawaci":"Imperial Karawaci","pangkalan-jati":"Pangkalan Jati","pondok-cabe":"Pondok Cabe","cilangkap":"Cilangkap"},COURSES=Object.keys(NAMES);
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch{return null;}};
 const rounds=(rd("caddy-history-v1")||[]).filter(e=>COURSES.includes(e.course)).map(e=>({id:e.id,course:e.course,name:e.courseName,total:e.total,track:e.track}));
