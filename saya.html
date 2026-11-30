@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f1">
+<title>Parkutut · Saya</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="parkutut-icon.png">
+<script src="auth.js?v=5"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+:root{--ink:#0c162d;--ink2:#46506a;--gold:#ffc400;--paper:#fff;--mist:#eef1f5;--line:#d3d9e2;--good:#0b7a3a;--goodbg:#e6f4ec;--red:#d2142d;--redbg:#fdecee;--blue:#0047af;
+  --f-num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.45 var(--f-body)}
+header{background:var(--ink);color:#fff;padding:calc(4px + env(safe-area-inset-top,0px)) 16px 14px}
+header .nav{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700}
+header a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+header h1{margin:2px 0 0;font:800 28px/1 var(--f-num);text-transform:uppercase;letter-spacing:.3px}
+header p{margin:4px 0 0;color:#c9d2e3;font-size:14px;font-weight:600}
+main{max-width:560px;margin:0 auto;padding:14px 16px calc(32px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font:800 20px/1.1 var(--f-num);text-transform:uppercase;letter-spacing:.3px}
+.muted{color:var(--ink2);font-size:14px;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.row:first-of-type{border-top:0}
+.row small{display:block;color:var(--ink2);font-size:13px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 18px var(--f-num);text-transform:uppercase;text-decoration:none;cursor:pointer;width:100%}
+.btn.gold{background:var(--gold);border-color:var(--gold)}
+.btn:disabled{opacity:.5}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.warn{background:var(--redbg);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+.ok{color:var(--good);font-weight:700}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-top:8px}
+input.t{width:100%;min-height:46px;margin-top:4px;padding:0 12px;border:2px solid var(--line);border-radius:12px;font:600 17px var(--f-body);color:var(--ink);background:var(--paper)}
+input.t:focus{outline:none;border-color:var(--blue)}
+.clubs{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.clubs label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font:800 16px var(--f-num);text-transform:uppercase;border-bottom:1px solid var(--line)}
+.clubs input{width:76px;min-height:38px;padding:0 8px;border:2px solid var(--line);border-radius:10px;font:700 17px var(--f-num);text-align:right;color:var(--ink)}
+.clubs input:focus{outline:none;border-color:var(--blue)}
+.clubs input::placeholder{color:#b9c0cc;font-weight:500}
+.rd{padding:10px 0;border-top:1px solid var(--line)}
+.rd:first-of-type{border-top:0}
+.rd b{font:800 18px var(--f-num);text-transform:uppercase}
+.rd .sc{float:right;font:800 22px/1 var(--f-num)}
+.rd .acts{display:flex;gap:6px;margin-top:6px}
+.rd .acts a,.rd .acts button{min-height:38px;padding:0 12px;display:inline-flex;align-items:center;border-radius:10px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 14px var(--f-num);text-transform:uppercase;text-decoration:none;cursor:pointer}
+.st{min-height:1.3em;margin:8px 0 0;font-size:13px;color:var(--ink2)}
+/* UX test (30 Nov 2026): play settings live here only */
+.set{display:grid;gap:4px;margin-top:10px}.set:first-of-type{margin-top:0}.set>span{font-size:13px;font-weight:700;color:var(--ink2)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:800 16px var(--f-num);text-transform:uppercase;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:#e3f27a}
+.seg .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);margin-right:5px;vertical-align:-1px}
+.clubs label .fav{min-width:34px;min-height:34px;border:0;background:none;font-size:20px;line-height:1;color:#b9c0cc;cursor:pointer;padding:0}
+.clubs label .fav[aria-pressed=true]{color:#b07a00}
+.clubs label span.nm{flex:1}
+.lnk{display:flex;justify-content:space-between;align-items:center;min-height:46px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+.lnk:first-of-type{border-top:0}
+</style>
+<link rel="stylesheet" href="watercolor.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
+<header><h1 style="margin-top:8px">Saya</h1><p id="sub"></p></header>
+<main>
+  <section class="card" aria-labelledby="hAcc"><h2 id="hAcc">Akun</h2><div id="acc"></div><p class="st" id="syncSt" role="status"></p></section>
+  <section class="card" aria-labelledby="hName"><h2 id="hName">Profil</h2>
+    <label class="f" for="name">Nama golfer</label><input class="t" id="name" autocomplete="name" maxlength="40" placeholder="Nama kamu"></section>
+  <section class="card" aria-labelledby="hSet" id="setelan"><h2 id="hSet">Setelan main</h2><p class="muted" style="margin-bottom:8px">Dipakai Parkutut Caddy untuk setiap ronde baru.</p><div id="sets"></div></section>
+  <section class="card" aria-labelledby="hClub" id="stik"><h2 id="hClub">Jarak club</h2><p class="muted" id="clubNote"></p><div class="clubs" id="clubs" style="margin-top:8px"></div></section>
+  <section class="card" aria-labelledby="hMore"><h2 id="hMore">Lainnya</h2>
+    <a class="lnk" href="evaluasi.html">Ronde dan analisa <span aria-hidden="true">›</span></a>
+    <a class="lnk" href="bag.html">Bag saya <span aria-hidden="true">›</span></a>
+    <a class="lnk" href="caddy.html">Caddy versi asli (tanpa Scoring Method) <span aria-hidden="true">›</span></a>
+    <a class="lnk" href="home.html">Beranda lama <span aria-hidden="true">›</span></a></section>
+</main>
+<script>
+/* Saya, UX test copy of me.html (30 Nov 2026): the one place for play settings, club distances and favourites.
+   About me (30 Nov 2026): the golfer's account, name, club distances and round history on one page. Everything here is the same
+   phone data Caddy uses (caddy-name-v1, caddy-clubs-v1, caddy-history-v1); with a phone/Gmail account auth.js puts it on the server
+   (api/data.php) under that account, together with the account type and masked label. Guests keep it on this phone only. */
+const $=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+const j=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v;}catch(e){return d;}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const UNIT=ls.get("caddy-unit-v1")==="yd"?"yd":"m",YD=.9144,showU=m=>UNIT==="yd"?Math.round(m/YD):m,fromU=v=>UNIT==="yd"?Math.round(v*YD):v;
+const CLUBS=["DRIVER","WOOD","WOOD 2","4 IRON","5 IRON","6 IRON","7 IRON","8 IRON","9 IRON","PW","GW","SW","LW"];
+const DEF={"DRIVER":218,"WOOD":195,"WOOD 2":180,"4 IRON":170,"5 IRON":160,"6 IRON":150,"7 IRON":139,"8 IRON":127,"9 IRON":114,"PW":101,"GW":87,"SW":72,"LW":57};
+
+/* ---------- account ---------- */
+let syncedAt=null;
+function acc(){const u=PK.user(),el=$("acc");
+  if(!u||u.type==="guest"){el.innerHTML='<p class="warn">'+(u?'Kamu main sebagai guest <b>'+esc(u.label)+'</b>. Data di halaman ini hanya ada di HP ini dan dihapus saat kamu selesai main.':'Kamu belum masuk. Data di halaman ini hanya ada di HP ini.')+' Masuk dengan nomor HP atau Gmail supaya ronde dan jarak club tersimpan otomatis di akun kamu.</p><button type="button" class="btn gold" id="in">Masuk</button>';
+    $("in").onclick=()=>PK.prompt({title:"Simpan data kamu",reason:"Ronde, jarak club dan profil kamu tersimpan otomatis di akun kamu.",onDone:()=>{acc();all();}});$("syncSt").textContent="";return;}
+  el.innerHTML='<div class="row"><span>'+(u.type==="phone"?"Nomor HP":"Gmail")+'<small>Masuk dengan</small></span><b>'+esc(u.label)+'</b></div>'
+    +'<div class="btns"><button type="button" class="btn" id="out">Keluar</button></div>';
+  $("out").onclick=async()=>{await PK.signOut();location.href="home.html";};
+  pending=true;watch();showSync();}
+/* autosave: auth.js saves to the server on page load and shortly after every change; this only reports it */
+let pending=false,watchT=null;
+const OFF="Belum tersambung. Data aman di HP ini dan tersimpan otomatis begitu ada sinyal.";
+function showSync(){if(!PK.isAccount())return;$("syncSt").innerHTML=pending?"Menyimpan otomatis…":syncedAt?'<span class="ok">✓ Data sudah tersimpan</span> · '+syncedAt.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";}
+function watch(){clearTimeout(watchT);watchT=setTimeout(()=>{if(pending)$("syncSt").textContent=OFF;},10000);}
+window.addEventListener("parkutut-synced",()=>{syncedAt=new Date();pending=false;clearTimeout(watchT);showSync();clubs();rounds();name();});
+window.addEventListener("online",()=>{if(pending&&PK.isAccount())PK.sync();});
+const changed=()=>{if(PK.isAccount()){pending=true;showSync();watch();PK.syncSoon();}};
+
+/* ---------- name ---------- */
+function name(){if(document.activeElement!==$("name"))$("name").value=ls.get("caddy-name-v1")||"";}
+$("name").addEventListener("change",()=>{ls.set("caddy-name-v1",$("name").value.trim());changed();});
+
+/* ---------- club distances (stored in metres, shown in the unit picked in Caddy) ---------- */
+function clubs(){if($("clubs").contains(document.activeElement))return;   // never rebuild under the golfer's thumb
+  const s=j(ls.get("caddy-clubs-v1"),null),keys=CLUBS.concat(s?Object.keys(s).filter(k=>!CLUBS.includes(k)):[]);
+  clubNote(!!s);
+  const fav=favs();
+  $("clubs").innerHTML=keys.map(k=>{const v=s&&typeof s[k]==="number"?showU(s[k]):"";return '<label><button type="button" class="fav" data-f="'+esc(k)+'" aria-pressed="'+fav.includes(k)+'" aria-label="Favorit '+esc(k)+'">★</button><span class="nm">'+esc(k)+'</span><input type="number" inputmode="numeric" min="10" max="400" data-c="'+esc(k)+'" value="'+v+'" placeholder="'+(DEF[k]?showU(DEF[k]):"")+'"></label>';}).join("");}
+$("clubs").addEventListener("change",ev=>{const i=ev.target.closest("[data-c]");if(!i)return;const s=j(ls.get("caddy-clubs-v1"),{})||{},v=+i.value;
+  if(i.value===""||!(v>=10&&v<=400))delete s[i.dataset.c];else s[i.dataset.c]=fromU(Math.round(v));
+  ls.set("caddy-clubs-v1",JSON.stringify(s));clubNote(true);changed();});
+function clubNote(saved){$("clubNote").textContent=(saved?"Jarak carry kamu, dipakai Parkutut Caddy untuk saran stik.":"Belum diisi, Caddy masih pakai jarak contoh.")+" Angka abu-abu = jarak contoh. Satuan: "+(UNIT==="yd"?"yard":"meter")+". ★ = 3 stik favorit, dipilih duluan kalau jaraknya cocok.";}
+const favs=()=>{const v=j(ls.get("caddy-fav-v1"),[]);return Array.isArray(v)?v.slice(0,3):[];};
+$("clubs").addEventListener("click",ev=>{const b=ev.target.closest("[data-f]");if(!b)return;ev.preventDefault();let f=favs();const k=b.dataset.f;
+  if(f.includes(k))f=f.filter(x=>x!==k);else{f.push(k);if(f.length>3)f.shift();}ls.set("caddy-fav-v1",JSON.stringify(f));
+  document.querySelectorAll("#clubs [data-f]").forEach(x=>x.setAttribute("aria-pressed",f.includes(x.dataset.f)));});
+
+/* ---------- play settings (same keys Caddy reads: caddy-break-v1, caddy-tee-v1, caddy-holes-v1, caddy-unit-v1, caddy-sound-v1) ---------- */
+const TEEC=[["putih","Putih","#ffffff"],["biru","Biru","#1f5fd1"],["merah","Merah","#d2142d"],["emas","Emas","#d4a017"],["hitam","Hitam","#111111"]];
+const SETS=[
+  {k:"caddy-break-v1",t:"Target main",d:"90",o:[["100","Break 100"],["90","Break 90"],["80","Break 80"]]},
+  {k:"caddy-tee-v1",t:"Tee off dari (kalau lapangan tidak punya warna ini, Caddy pakai Putih)",d:"putih",o:TEEC.map(t=>[t[0],t[1],t[2]])},
+  {k:"caddy-unit-v1",t:"Satuan jarak",d:"m",o:[["m","Meter"],["yd","Yard"]]},
+  {k:"caddy-sound-v1",t:"Suara",d:"on",o:[["on","Nyala"],["off","Mati"]]}];
+function sets(){$("sets").innerHTML=SETS.map((g,gi)=>{const v=ls.get(g.k)||g.d;
+  return '<div class="set"><span>'+esc(g.t)+'</span><div class="seg" role="group" aria-label="'+esc(g.t)+'">'+g.o.map(o=>'<button type="button" data-g="'+gi+'" data-v="'+o[0]+'" aria-pressed="'+(o[0]===v)+'">'+(o[2]?'<i class="dot" style="background:'+o[2]+'"></i>':'')+esc(o[1])+'</button>').join("")+'</div></div>';}).join("");}
+$("sets").addEventListener("click",ev=>{const b=ev.target.closest("[data-g]");if(!b)return;const g=SETS[+b.dataset.g];ls.set(g.k,b.dataset.v);sets();if(g.k==="caddy-unit-v1")location.reload();});
+
+/* ---------- rounds ---------- */
+const hist=()=>j(ls.get("caddy-history-v1"),[])||[];
+function rounds(){const h=hist();
+  if($("rounds"))$("rounds").innerHTML=h.length?h.map(r=>{const d=new Date(r.date||r.id),full=r.n===(r.holes||18);
+    return '<div class="rd"><span class="sc">'+(r.total||"–")+(full&&r.vsPar!=null?' <small class="muted">('+(r.vsPar>=0?"+":"")+r.vsPar+')</small>':"")+'</span><b>'+esc(r.courseName||r.course)+'</b><br><span class="muted">'
+      +d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+' · '+(full?(r.holes||18)+" hole":r.n+" hole dimainkan")+(r.tee?" · tee "+esc(r.tee):"")+'</span>'
+      +(r.track?'<div class="acts"><a href="replay-lab.html?r='+r.id+'">Replay</a></div>':'')+'</div>';}).join("")
+    :'<p class="muted">Belum ada ronde. Ronde dari Parkutut Caddy muncul di sini setelah kamu mencatat skor.</p>';
+  $("sub").textContent=h.length+" ronde · "+(PK.isAccount()?"akun "+PK.user().label:"di HP ini");}
+
+function all(){name();sets();clubs();rounds();}
+acc();all();
+</script>
+<script src="nav.js?v=2" data-ux="on"></script>
+</body>
+</html>

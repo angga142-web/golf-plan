@@ -44,6 +44,6 @@ const f=new URLSearchParams(location.search).get("f");
 const order=f?T.filter(x=>x.k===f).concat(T.filter(x=>x.k!==f)):T;
 document.getElementById("main").innerHTML=(f?'<p class="muted">Disarankan dari ronde terakhir kamu.</p>':'')+order.map(x=>'<a class="tool'+(x.k===f?" rec":"")+'" href="'+x.href+'"><div>'+(x.k===f?'<em>Disarankan</em>':'')+'<b>'+x.t+'</b><span>'+x.w+'</span></div><i aria-hidden="true">›</i></a>').join("");
 </script>
-<script src="nav.js?v=1" data-ux="on"></script>
+<script src="nav.js?v=2" data-ux="on"></script>
 </body>
 </html>

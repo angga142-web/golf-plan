@@ -12,7 +12,7 @@
     eval:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     latihan:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
     saya:'<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21c1.2-4.2 4.3-6 8-6s6.8 1.8 8 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'};
-  var tabs=[["main","Main","caddy-sm.html",/^caddy/],["eval","Evaluasi","evaluasi.html",/^(evaluasi|stats|replay-lab)/],["latihan","Latihan","latihan.html",/^(latihan|shortgame|swing)/],["saya","Saya","me.html",/^(me|bag)\.html/]];
+  var tabs=[["main","Main","caddy-sm.html",/^caddy/],["eval","Evaluasi","evaluasi.html",/^(evaluasi|stats|replay-lab)/],["latihan","Latihan","latihan.html",/^(latihan|shortgame|swing)/],["saya","Saya","saya.html",/^(saya|me|bag)\.html/]];
   var css=".pk-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#123a4f;padding:4px max(6px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px));z-index:25;font-family:\"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif}"+
     ".pk-tabs.fix{position:fixed;left:0;right:0;bottom:0}.pk-tabs.flow{position:relative;order:3;flex:0 0 auto}"+
     ".pk-tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;color:#b8cdd8;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;border-radius:10px}"+
