@@ -1,7 +1,7 @@
 /* Parkutut Caddy offline cache.
    The app page: network first (always the newest when there is signal), cached copy when offline.
    Course files, elevation, icons and fonts: served from the cache at once and refreshed in the background. */
-const CACHE = "parkutut-v21";   // the host caches .js for 30 days: raise auth.js?v= (bag-*.js?v= in bag.html) in every page and here when a .js changes
+const CACHE = "parkutut-v22";   // the host caches .js for 30 days: raise auth.js?v= (bag-*.js?v= in bag.html) in every page and here when a .js changes
 const SHELL = ["home.html", "cat-caddy.webp", "caddy.html", "auth.js?v=5", "watercolor.css?v=1", "bag.html", "bag-config.js?v=1", "bag-engine.js?v=1", "manifest.webmanifest", "icon-192.png", "icon-512.png", "parkutut-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 const COURSES = ["imperial-karawaci", "pangkalan-jati", "pondok-cabe", "cilangkap"];
