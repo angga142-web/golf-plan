@@ -546,6 +546,7 @@ tr.go{cursor:pointer}
       <button class="tbtn" id="teeBtn" type="button" aria-label="Ganti warna tee"><span class="mlab">Tee</span><i class="tdot" id="teeDot"></i><span id="teeName">Putih</span></button>
       <button class="tbtn" id="soundBtn" type="button"><span class="mlab">Suara</span><span id="soundTxt">Nyala</span></button>
       <button class="tbtn" id="guideMenu" type="button">Cara pakai</button>
+      <button class="tbtn" id="saveMenu" type="button">Simpan data ronde</button>
       <button class="tbtn" id="histMenu" type="button">Riwayat ronde</button>
       <a class="tbtn" href="stats.html">Statistik &amp; saran latihan</a>
       <button class="tbtn" id="chipMenu" type="button">Mini game chipping</button>
@@ -1597,6 +1598,7 @@ function saveRound(id){const e=readHistory().find(x=>x.id===id);if(!e)return;
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="parkutut-ronde-"+e.course+"-"+day+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 $("histBody").addEventListener("click",ev=>{const b=ev.target.closest("[data-save]");if(b)saveRound(+b.dataset.save);});
 $("doneSave").addEventListener("click",()=>{recordHistory();if(state.id)saveRound(state.id);});
+$("saveMenu").addEventListener("click",()=>{menuOpen(false);recordHistory();if(state.id)saveRound(state.id);else{note="Belum ada skor di ronde ini. Ronde lama ada di Riwayat ronde.";render();}});
 /* ---------- mini game chipping (v2, 16 Nov 2026) ----------
    Teaches which club to chip with from the edge of the green: every chip lands 1 m onto the green, then rolls.
    Carry : roll on a flat green (rule of thumb): LW 1:0.5, SW 1:1, AW 1:1.5, PW 1:2, 9i 1:3, 8i 1:4, 7i 1:5. Drawn in an isometric view. */
