@@ -47,6 +47,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .top{position:relative}
 .menupop{position:absolute;z-index:30;right:max(16px,env(safe-area-inset-right,0px));top:calc(100% - 4px);min-width:220px;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--ink);border:2px solid #56627f;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .menupop[hidden]{display:none}
+.menupop{overflow-y:auto;overscroll-behavior:contain}
+.menupop>*{flex:none}
 .menupop .tbtn{text-align:left;padding:8px 12px;white-space:nowrap}
 .menupop .hico{width:20px;height:20px;vertical-align:-4px;margin-left:8px}
 .menupop .mlab{color:#9aa6bf;margin-right:8px}
@@ -2185,7 +2187,8 @@ function breakTip(b){if(ROUND===9){const [a,c]=span(),p=H18.slice(a,c).reduce((x
   if(over<=18)return"<b>Break "+b+"</b>Kamu boleh "+over+" bogey"+(over<18?" dan minimal "+(18-over)+" par":"")+". Tidak ada double bogey.";
   const d=Math.min(18,over-18);return"<b>Break "+b+"</b>Kamu boleh "+d+" double bogey dan "+(18-d)+" bogey. Tidak ada triple.";}
 $("brand").addEventListener("click",openStart);
-const menuOpen=o=>{$("menuPop").hidden=!o;$("homeBtn").setAttribute("aria-expanded",o);};
+const menuOpen=o=>{const m=$("menuPop");m.hidden=!o;$("homeBtn").setAttribute("aria-expanded",o);
+  if(o)m.style.maxHeight=Math.max(200,innerHeight-m.getBoundingClientRect().top-10)+"px";};   // long menu scrolls instead of running off the screen
 $("homeBtn").addEventListener("click",ev=>{ev.stopPropagation();menuOpen($("menuPop").hidden);});
 document.addEventListener("click",ev=>{if(!$("menuPop").hidden&&!ev.target.closest("#menuPop"))menuOpen(false);});
 $("clubBtn").addEventListener("click",()=>menuOpen(false));
