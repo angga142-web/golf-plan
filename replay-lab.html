@@ -246,9 +246,20 @@ async function make3(){
     const r=tc[k],g=tc[k+1],b=tc[k+2];const tree=g<115&&r<75&&b<75&&g>r+15;if(tree&&((px*13+py*7)%10)<(r<30?7:5))spots.push([jx,jy]);}
   const cone=new THREE.ConeGeometry(2.6,9,7);cone.translate(0,4.5,0);
   const trees=new THREE.InstancedMesh(cone,new THREE.MeshLambertMaterial({color:0xffffff}),spots.length),m4=new THREE.Matrix4(),col=new THREE.Color();
-  spots.forEach(([px,py],k)=>{const s=.75+((px*31+py*17)%10)/18,v=V(px,py,-.5);m4.makeScale(s,s*(.9+((px+py)%5)/10),s);m4.setPosition(v);trees.setMatrixAt(k,m4);
-    trees.setColorAt(k,col.setHSL(.33+((px*3+py)%7)/120,.55,.17+((px+py*3)%9)/90));});
+  const TR=spots.map(([px,py],k)=>{const s=.75+((px*31+py*17)%10)/18,hy=.9+((px+py)%5)/10,v=V(px,py,-.5);m4.makeScale(s,s*hy,s);m4.setPosition(v);trees.setMatrixAt(k,m4);
+    trees.setColorAt(k,col.setHSL(.33+((px*3+py)%7)/120,.55,.17+((px+py*3)%9)/90));return{x:v.x,z:v.z,top:v.y+9*s*hy,r:2.6*s,m:m4.clone()};});
   scene.add(trees);
+  /* trees are drawn from the map's tree colour, so some stand where the real ball flew past. The round says the ball did not hit
+     them, so every tree a recorded flight passes through (below its top) is left out. */
+  const gone=new Uint8Array(TR.length),hid=new Uint8Array(TR.length),ZERO=new THREE.Matrix4().makeScale(0,0,0);
+  SHOTS.forEach(sh=>sh.trail.forEach(p=>{const w=V(p.px,p.py,p.h);TR.forEach((t,k)=>{if(!gone[k]&&Math.abs(t.x-w.x)<t.r+1.5&&Math.abs(t.z-w.z)<t.r+1.5&&Math.hypot(t.x-w.x,t.z-w.z)<t.r+1.5&&w.y<t.top+1.5)gone[k]=1;});}));
+  /* camera: trees close to it or between it and the ball are hidden for that frame, so the view never cuts through a trunk */
+  function clearView(cp,bp){const dx=bp.x-cp.x,dz=bp.z-cp.z,L2=dx*dx+dz*dz||1;let ch=false;
+    for(let k=0;k<TR.length;k++){const t=TR[k];let h=gone[k];
+      if(!h){const u=clamp(((t.x-cp.x)*dx+(t.z-cp.z)*dz)/L2,0,1),d=Math.hypot(t.x-cp.x-dx*u,t.z-cp.z-dz*u);
+        h=(d<t.r+2&&t.top>cp.y+(bp.y-cp.y)*u-1)||Math.hypot(t.x-cp.x,t.z-cp.z)<t.r+5?1:0;}
+      if(h!==hid[k]){hid[k]=h;trees.setMatrixAt(k,h?ZERO:t.m);ch=true;}}
+    if(ch)trees.instanceMatrix.needsUpdate=true;}
   // pin, ball, shadow
   const pinV=V(PIN[0],PIN[1]);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,4.5,6),new THREE.MeshBasicMaterial({color:0xffffff}));pole.position.copy(pinV).add(new THREE.Vector3(0,2.25,0));scene.add(pole);
   const flagG=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(1.6,-.45,0),new THREE.Vector3(0,-.9,0)]);
@@ -285,6 +296,7 @@ async function make3(){
       if(st.ph!=="end"&&st.trail.length>2&&SHOTS[st.i].dist>.05){const p=ptsOf(st.trail),r=RAD(SHOTS[st.i]);live.add(tube(p,r[0],core),tube(p,r[1],glow));}scene.add(live);
       const b=st.ball,hide=(st.holed&&st.f>.25)||st.ph==="end";ball.visible=shadow.visible=!hide;
       const sc=SHOTS[st.i].kind==="putt"?.4:1;ball.scale.setScalar(sc);shadow.scale.setScalar(sc);ball.position.copy(V(b.px,b.py,b.h+.45*sc));shadow.position.copy(V(b.px,b.py,.08));
+      clearView(camera.position,hide?pinV:ball.position);
       R.render(scene,camera);}};}
 
 /* ---------- player ---------- */
