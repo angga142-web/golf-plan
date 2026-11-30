@@ -267,7 +267,7 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .hround{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .hround b{font-family:var(--f-num);font-size:20px}.hround small{display:block;color:var(--ink2)}
 .donecard{width:100%;border-radius:12px;border:2px solid var(--ink);background:#123a4f}
-.doneshare{background:#25d366;color:#fff}
+.doneshare{background:#25d366;color:#fff;height:44px;font-size:18px}
 .tips{border:2px dashed var(--ink2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .tips p{margin:0;font-size:14px}
 .qris{position:relative;width:min(300px,78vw);aspect-ratio:900/1165;border-radius:14px;background:#fff;border:3px solid var(--ink);box-shadow:0 0 0 8px var(--gold),0 0 0 11px var(--ink);margin:14px 0 8px;overflow:hidden}
@@ -1695,7 +1695,10 @@ function cardImage(){const W=1080,Hh=1350,cv=document.createElement("canvas");cv
       x.fillStyle="#c9d2e6";x.font=F("600",28);x.fillText(last?String(par.slice(a,b).reduce((p,v)=>p+v,0)):"par "+par[i],cx+(cw-6)/2,y+90);
       const v=last?sc.slice(a,b).reduce((p,q)=>p+(q||0),0):sc[i],d=last?0:(v==null?0:v-par[i]);
       x.fillStyle=last?"#ffc400":v==null?"#56627f":d<0?"#44d07b":d===0?"#ffffff":d===1?"#ffd666":"#ff6b6b";
-      x.font=F("800",last?64:72);x.fillText(v==null?"–":String(v),cx+(cw-6)/2,y+190);}
+      x.font=F("800",last?64:72);x.fillText(v==null?"–":String(v),cx+(cw-6)/2,y+170);
+      // score vs par under each score (+1 bogey, 0 par, -1 birdie); the OUT/IN column shows the nine's total vs par
+      const pl=sc.slice(a,b).filter(q=>q!=null).length,rd=last?(pl?v-par.slice(a,b).reduce((p,q,j)=>p+(sc[a+j]!=null?q:0),0):null):(v==null?null:d);
+      if(rd!=null){x.font=F("800",36);x.fillText(rd>0?"+"+rd:String(rd),cx+(cw-6)/2,y+228);}}
     x.textAlign="left";});
   x.fillStyle="#ffc400";x.fillRect(60,1130,W-120,150);x.fillStyle="#123a4f";x.font=F("800",48);x.fillText("TOTAL",100,1222);
   x.textAlign="right";x.font=F("800",110);x.fillText(String(tot),W-260,1245);x.font=F("800",54);x.fillText((tot-ptot>=0?"+":"")+(tot-ptot),W-100,1225);x.textAlign="left";
