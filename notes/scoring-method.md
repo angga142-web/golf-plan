@@ -100,3 +100,47 @@ Ringkasan untuk Caddy, bukan kutipan. Pemain contoh: ~3–5 handicap, jago di ra
 - Mode "hari jelek": kalau 2+ penalti/miss besar dari tee, sarankan stik aman dari tee (bukan driver) untuk sisa ronde.
 - Driver tetap disarankan di hole dengan landing area lebar walau target Break 90/100.
 - Pengingat pemanasan sebelum tee off: 10 bola dengan target kecil, catat miss hari ini.
+
+# Sumber 3–5 (30 Nov 2026): forum, playing lesson, live show (Will Robbins)
+Ringkasan dari teks yang ditempel user: satu posting forum, transkrip video playing lesson, dan transkrip live show bersama Will Robbins. Bukan kutipan.
+
+## Kartu skor Gear 1
+- Baris 1, masuk zona skor (≤100 yd ≈ 90 m) dalam regulasi: ✓ berhasil, ✗ gagal, **O = penalti/OB/posisi tidak bisa dimainkan**.
+- Baris 2, dari zona skor selesai ≤3: ✓ / ✗. Kalau baru masuk zona di pukulan ke-3, anggap "hole baru": tetap kejar selesai ≤3.
+- Putting: ✓ masuk dari ≤4 ft (≈1,2 m), + masuk dari >4 ft, ✗ gagal dari ≤4 ft, plus total putt.
+- Akhir ronde: jumlah ✓ per baris jadi rencana latihan (contoh: 18/18 masuk zona tapi 10/18 selesai ≤3 → latihan short game, bukan driver).
+- 18/18 dua baris = tidak pernah double, skor ≤90.
+
+## Zona itu batas, bukan target layup (penting)
+- **"Maju sejauh mungkin tanpa membawa masalah ke permainan."** Dari 150 yd jangan chip 50 yd supaya pas 100; yang penting lewat garis 100 tanpa risiko. Sudah di dalam zona dan lebih dekat? Bagus.
+- Contoh: par 4 400 yd, "pukulan terjelekmu apa?" Driver bisa hook OB → hybrid + 6 iron, masuk ≤100 tiap kali. Blow-up dibuang dari permainan.
+- Kalau ada air di 150 yd, pukulan langsung ke green yang bisa kena air = risiko O, jadi tidak diambil.
+
+## Gear (level)
+- Gear 1: ≤100 yd, selesai ≤3. Gear 2: ≤50 yd (selesai ≤2 menurut forum). Gear 3: ≤25 yd. Gear 4: green in regulation.
+- Di versi lanjut, "selesai ≤2" pindah makin jauh: dari 100, lalu 125, lalu 150 yd.
+- Satu ronde boleh campur: drive bagus sisa 150 → coba masuk ≤25. Masuk masalah → langsung turun ke Gear 1 untuk hole itu.
+- Murid ditahan lama di Gear 1. Naik gear = mau pukul lebih jauh = tegang, driver keluar, hilang bola.
+
+## Rencana tee per hole ("identitas lapangan")
+- Sebelum main, tandai per hole stik tee: driver di par 5 lebar, stik aman (contoh 6 iron 160 yd) di hole yang biasa triple.
+
+## 10 rules of scoring (sebagian yang disebut)
+- Disebut di video: #1 miss pendek (dipakai "tidak under-club" sebagai hal positif), #2 penalti, #3 tidak keluar dari masalah, #6 pukulan berisiko, #7 short-sided, #10 mulai jelek. Daftar lengkap tidak ada di sumber.
+- Hindari short-sided: pin kiri → miss boleh "jauh ke kanan", dari sana tinggal main balik ke green. Pin belakang: jangan lewat, bidik tengah, putt 30 ft, bogey paling jelek.
+
+## Target dan dispersi
+- Bidik **tengah green** untuk rata-rata pemain (Nicklaus/Tiger). Dispersi pemain biasa ±12–18 yd, jadi bidik bendera cuma buang peluang.
+- Bahaya kebanyakan di **depan** green: ambil jarak yang benar (stik cukup panjang), jangan under-club.
+- Setelah ✗, hole berikut reset: target cuma ✓, jangan agresif "membalas". Blow-up 3–4 hole beruntun datang dari sini.
+- Pola miss > kesempurnaan: main dengan miss yang bisa ditebak (contoh: slice dari kiri, biarkan belok ke tengah). Masalah amatir = tegang, bukan teknik.
+
+## Data
+- Pemain >100: GIR 1–2 per ronde → ~17 peluang up-and-down. Naikkan up-and-down 10% → 25% → 45% ≈ 95 → 93 → 91 → 87 tanpa ubah full swing.
+- Proximity chip dari ≤25 yd: target <5 ft (tour ~4 ft). 8 ft ke atas, peluang putt <50%.
+
+## Ide untuk Caddy dari sumber 3–5 (belum dibuat)
+- Tanda O di kartu skor (beda dari ✗) untuk penalti/OB.
+- Baris putting ≤4 ft (✓ / + / ✗).
+- "Tes pukulan terjelek": kalau mishit stik ini bisa O, saran stik lain atau aim lain.
+- Kalau masuk masalah: turunkan target hole itu ke Gear 1.
