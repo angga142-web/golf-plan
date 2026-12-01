@@ -236,6 +236,9 @@ function draw2(st){cam=cam2(st);const x=x2;x.setTransform(DPR,0,0,DPR,0,0);x.fil
 
 /* ---------- 3D view (three.js, loaded the first time it is opened) ---------- */
 let r3=null;const EXAG=2;
+/* 3D load on phones (field test 1 Dec 2026: 3.1 M triangles a frame from 29 000 trees at 2x pixels).
+   LITE (touch screens): 1.25x pixels without antialias, trees on a wider grid; every device: 20-face crowns, open 5-sided trunks. */
+const LITE=matchMedia("(pointer:coarse)").matches,PR3=()=>Math.min(DPR,LITE?1.25:2),TREE_STEP=LITE?6.3:4.6;
 const dem=await fetch("data/pangkalan-jati-elevation.json").then(r=>r.json());
 const PM=EXT.pxmap[N],det=PM.m[0][0]*PM.m[1][1]-PM.m[0][1]*PM.m[1][0];
 function elevAt(px,py){const X=px-PM.o[0],Y=py-PM.o[1],u=(PM.m[1][1]*X-PM.m[0][1]*Y)/det,v=(-PM.m[1][0]*X+PM.m[0][0]*Y)/det;
@@ -246,7 +249,7 @@ const E0=elevAt(TEE[0],TEE[1]),Y=(px,py)=>(elevAt(px,py)-E0)*EXAG;
 
 async function make3(){
   const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
-  const c3=$("c3"),R=new THREE.WebGLRenderer({canvas:c3,antialias:true});R.setPixelRatio(DPR);R.setSize(W,H,false);R.outputColorSpace=THREE.SRGBColorSpace;
+  const c3=$("c3"),R=new THREE.WebGLRenderer({canvas:c3,antialias:!LITE,powerPreference:"high-performance"});R.setPixelRatio(PR3());R.setSize(W,H,false);R.outputColorSpace=THREE.SRGBColorSpace;
   const scene=new THREE.Scene(),sky=0xa9cdee;scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,160,560);
   const camera=new THREE.PerspectiveCamera(52,W/H,.3,3000);
   scene.add(new THREE.HemisphereLight(0xdfefff,0x2b4a22,1.1));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-120,200,80);scene.add(sun);
@@ -256,21 +259,21 @@ async function make3(){
   for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const px=1080*i/NX,py=IMG_TOP+IMG_H*j/NY,v=V(px,py);pos.push(v.x,v.y,v.z);uv.push(i/NX,1-j/NY);}
   for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-  const T=new THREE.CanvasTexture(tex);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=R.capabilities.getMaxAnisotropy();
+  const T=new THREE.CanvasTexture(tex);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=Math.min(LITE?2:8,R.capabilities.getMaxAnisotropy());
   scene.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:T})));
   const skirt=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshLambertMaterial({color:0x1d5030}));skirt.rotation.x=-Math.PI/2;skirt.position.y=Math.min(...pos.filter((_,k)=>k%3===1))-6;   /* below the lowest point of this hole (a tee on high ground left the fairway under it) */
   scene.add(skirt);
   // trees where the map is drawn as trees (dark green), and in the forest outside the course
   const tc=tex.getContext("2d").getImageData(0,0,tex.width,tex.height).data,spots=[];
-  for(let py=IMG_TOP+2;py<IMG_TOP+IMG_H-2;py+=4.2)for(let px=2;px<1078;px+=4.2){
+  for(let py=IMG_TOP+2;py<IMG_TOP+IMG_H-2;py+=TREE_STEP)for(let px=2;px<1078;px+=TREE_STEP){
     const jx=px+((px*7.1+py*3.3)%3.6)-1.8,jy=py+((px*2.7+py*5.9)%3.6)-1.8,k=(Math.round((jy-IMG_TOP)*texScale)*tex.width+Math.round(jx*texScale))*4;
     const r=tc[k],g=tc[k+1],b=tc[k+2];const tree=g<115&&r<75&&b<75&&g>r+15;if(tree&&((px*13+py*7)%10)<(r<30?7:5))spots.push([jx,jy]);}
   /* broadleaf trees like those on Jakarta courses (rain tree, mahogany): a trunk and a wide, flattened low-poly canopy */
-  const trunkG=new THREE.CylinderGeometry(.2,.32,1,6);trunkG.translate(0,.5,0);
-  const crownG=new THREE.IcosahedronGeometry(1,1);
+  const trunkG=new THREE.CylinderGeometry(.2,.32,1,5,1,true);trunkG.translate(0,.5,0);
+  const crownG=new THREE.IcosahedronGeometry(1,0);
   const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x4a3524}),spots.length);
   const trees=new THREE.InstancedMesh(crownG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),spots.length),m4=new THREE.Matrix4(),col=new THREE.Color(),q=new THREE.Quaternion(),up3=new THREE.Vector3(0,1,0);
-  const TR=spots.map(([px,py],k)=>{const s=.8+((px*31+py*17)%10)/16,hy=.85+((px+py)%5)/12,v=V(px,py,-.3),th=4.2*hy*s,wa=1+((px*7+py)%5)/14,wb=1+((px+py*11)%5)/14;
+  const TR=spots.map(([px,py],k)=>{const s=(.8+((px*31+py*17)%10)/16)*TREE_STEP/4.6,hy=.85+((px+py)%5)/12,v=V(px,py,-.3),th=4.2*hy*s,wa=1+((px*7+py)%5)/14,wb=1+((px+py*11)%5)/14;
     const cw=3.1*s,ch=2.1*s*hy,cy=th+ch*.55;
     m4.makeScale(s,th,s);m4.setPosition(v);trunks.setMatrixAt(k,m4);const mt=m4.clone();
     q.setFromAxisAngle(up3,(px*13+py*7)%6);m4.compose(new THREE.Vector3(v.x,v.y+cy,v.z),q,new THREE.Vector3(cw*wa,ch,cw*wb));trees.setMatrixAt(k,m4);
@@ -281,7 +284,9 @@ async function make3(){
   const gone=new Uint8Array(TR.length),hid=new Uint8Array(TR.length),ZERO=new THREE.Matrix4().makeScale(0,0,0);
   SHOTS.forEach(sh=>sh.trail.forEach(p=>{const w=V(p.px,p.py,p.h);TR.forEach((t,k)=>{if(!gone[k]&&Math.abs(t.x-w.x)<t.r+1.5&&Math.abs(t.z-w.z)<t.r+1.5&&Math.hypot(t.x-w.x,t.z-w.z)<t.r+1.5&&w.y<t.top+1.5)gone[k]=1;});}));
   /* camera: trees close to it or between it and the ball are hidden for that frame, so the view never cuts through a trunk */
-  function clearView(cp,bp){const dx=bp.x-cp.x,dz=bp.z-cp.z,L2=dx*dx+dz*dz||1;let ch=false;
+  let cvN=0;const cvLast={c:new THREE.Vector3(1e9,0,0),b:new THREE.Vector3()};
+  function clearView(cp,bp,force){cvN++;if(!force&&cvN%3&&cp.distanceTo(cvLast.c)<1.5&&bp.distanceTo(cvLast.b)<1.5)return;cvLast.c.copy(cp);cvLast.b.copy(bp);   // every 3rd frame unless the camera or ball moved a lot
+    const dx=bp.x-cp.x,dz=bp.z-cp.z,L2=dx*dx+dz*dz||1;let ch=false;
     for(let k=0;k<TR.length;k++){const t=TR[k];let h=gone[k];
       if(!h){const u=clamp(((t.x-cp.x)*dx+(t.z-cp.z)*dz)/L2,0,1),d=Math.hypot(t.x-cp.x-dx*u,t.z-cp.z-dz*u);
         h=(d<t.r+2&&t.top>cp.y+(bp.y-cp.y)*u-1)||Math.hypot(t.x-cp.x,t.z-cp.z)<t.r+5?1:0;}
@@ -299,7 +304,7 @@ async function make3(){
   const tube=(pts,rad,mat)=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),rad,6),mat);
   const RAD=s=>s.kind==="putt"?[.05,.16]:[.16,.55];
   const done=SHOTS.map(s=>{const g=new THREE.Group(),p=ptsOf(s.trail),r=RAD(s);if(p.length>1&&s.dist>.05)g.add(tube(p,r[0],core),tube(p,r[1],glow));/* OB/penalty notes have no flight */g.visible=false;scene.add(g);return g;});
-  let live=new THREE.Group();scene.add(live);
+  let live=new THREE.Group(),liveKey="";scene.add(live);
   // camera: behind the ball, looking down the shot; orbit the pin at the end
   const dirOf=i=>{const s=SHOTS[i];return new THREE.Vector3(Math.cos(s.dir),0,Math.sin(s.dir));};
   const up=new THREE.Vector3(0,1,0);
@@ -315,19 +320,21 @@ async function make3(){
     if(st.ph==="post")return endOf(st.i);
     return camFor(st.i,st.ball);}
   let smooth=null;
-  return{resize(){R.setPixelRatio(DPR);R.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();},
+  return{info:()=>({tri:R.info.render.triangles,calls:R.info.render.calls,trees:TR.length,px:[c3.width,c3.height]}),   // render numbers, for checking the load on a phone
+    resize(){R.setPixelRatio(PR3());R.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();},
     draw(st,jump){const c=cam3(st);if(!smooth||jump)smooth={pos:c.pos.clone(),look:c.look.clone()};else{smooth.pos.lerp(c.pos,.18);smooth.look.lerp(c.look,.18);}
       camera.position.copy(smooth.pos);camera.lookAt(smooth.look);
       const nDone=st.ph==="end"?SHOTS.length:st.i;done.forEach((g,k)=>g.visible=k<nDone);
+      const lk=st.ph+":"+st.i+":"+st.trail.length;if(lk!==liveKey){liveKey=lk;   // the tube is rebuilt only when the trail grew
       scene.remove(live);live.traverse(o=>{if(o.geometry)o.geometry.dispose();});live=new THREE.Group();
-      if(st.ph!=="end"&&st.trail.length>2&&SHOTS[st.i].dist>.05){const p=ptsOf(st.trail),r=RAD(SHOTS[st.i]);live.add(tube(p,r[0],core),tube(p,r[1],glow));}scene.add(live);
+      if(st.ph!=="end"&&st.trail.length>2&&SHOTS[st.i].dist>.05){const p=ptsOf(st.trail),r=RAD(SHOTS[st.i]);live.add(tube(p,r[0],core),tube(p,r[1],glow));}scene.add(live);}
       const b=st.ball,hide=(st.holed&&st.f>.25)||st.ph==="end";ball.visible=shadow.visible=!hide;
       const sc=SHOTS[st.i].kind==="putt"?.4:1;ball.scale.setScalar(sc);shadow.scale.setScalar(sc);ball.position.copy(V(b.px,b.py,b.h+.45*sc));shadow.position.copy(V(b.px,b.py,.08));
-      clearView(camera.position,hide?pinV:ball.position);
+      clearView(camera.position,hide?pinV:ball.position,jump);
       R.render(scene,camera);}};}
 
 /* ---------- player ---------- */
-let view="2d",t=0,playing=true,last=performance.now(),jump=true;
+let view="2d",t=0,playing=true,last=performance.now(),jump=true,t3=-1,still=0;
 const VIEW_KEY="replay-view-v1";   // 2D or 3D, kept when another hole or round is opened
 size();addEventListener("resize",()=>{size();jump=true;});
 $("loading").hidden=true;
@@ -491,12 +498,12 @@ function frame(now){const dt=Math.min(100,now-last);last=now;
     requestAnimationFrame(frame);return;}
   if(playing){t+=dt;if(t>=TOTAL){t=TOTAL;playing=false;}}
   const st=stateAt(t);hud(st);$("scrub").value=Math.round(t/TOTAL*1000);$("play").textContent=playing?"Jeda":t>=TOTAL?"Putar ulang":"Lanjut";
-  if(view==="2d")draw2(st);else if(r3)r3.draw(st,jump);jump=false;
+  if(view==="2d")draw2(st);else if(r3){if(t!==t3||jump||rec)still=0;else still++;t3=t;if(still<40)r3.draw(st,jump);}jump=false;   // 3D: stop drawing after ~40 frames standing still
   if(rec){compose(st);rec.btn.textContent="Merekam "+Math.round(t/TOTAL*100)+"%";if(!playing&&rec.mr.state==="recording")rec.mr.stop();}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 try{if(localStorage.getItem(VIEW_KEY)==="3d"&&member())document.querySelector('.tabs [data-v="3d"]').click();}catch{}
-window.__replay={stateAt,SHOTS,TOTAL,RND,HN};
+window.__replay={stateAt,SHOTS,TOTAL,RND,HN,r3:()=>r3};
 </script>
 </body>
 </html>
