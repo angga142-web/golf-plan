@@ -23,6 +23,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .tabs button[aria-pressed="true"]{background:var(--sea);color:#fff}
 .stage{position:relative;height:min(68vh,600px);min-height:380px;border-radius:16px;overflow:hidden;background:#19462a}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage.tall{height:min(84vh,calc((100vw - 32px)*16/9),980px)}   /* 9-hole map: portrait 9:16, bigger on a phone */
 .stage canvas[hidden]{display:none}
 .hud{position:absolute;left:10px;top:10px;background:rgba(12,22,45,.82);border-radius:99px;padding:5px 12px;font:800 15px var(--f-num);text-transform:uppercase;letter-spacing:.4px;pointer-events:none}
 .hud,.shot,.end,.loading{color:#fff}
@@ -92,7 +93,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
   <div class="ctrl"><button type="button" id="play">Putar ulang</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Geser waktu replay"></div>
   <button type="button" class="vid" id="vidBtn">Download video</button>
   <button type="button" class="vid" id="nineBtn" hidden></button>
-  <label class="ninemode" id="nineMode" hidden><input type="checkbox" id="nineTog"> Semua bola main barengan</label><p class="vmsg" id="vidMsg" role="status"></p>
+  <label class="ninemode" id="nineMode" hidden><input type="checkbox" id="nineTog" checked> Semua bola main barengan</label><p class="vmsg" id="vidMsg" role="status"></p>
   <p class="note" id="note"></p>
 </div>
 <script type="module">
@@ -359,7 +360,7 @@ const VIEW_KEY="replay-view-v1";   // 2D or 3D, kept when another hole or round 
 size();addEventListener("resize",()=>{size();jump=true;});
 $("loading").hidden=true;
 document.querySelector(".tabs").addEventListener("click",async e=>{const b=e.target.closest("[data-v]");if(!b||b.dataset.v===view)return;
-  resetVid();
+  if(nine&&!rec)endNine();resetVid();
   view=b.dataset.v;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   try{localStorage.setItem(VIEW_KEY,view);}catch{}
   $("nineBtn").hidden=$("nineMode").hidden=view!=="2d"||!NINE_OK;
@@ -381,7 +382,7 @@ $("lockForm").addEventListener("submit",async e=>{e.preventDefault();const code=
   }catch(err){$("vmsg").textContent="Tidak bisa memeriksa kode. Cek koneksi lalu coba lagi.";}
   finally{$("vbtn").disabled=false;}});
 $("ezBtn").setAttribute("aria-pressed",EZON);$("ezBtn").addEventListener("click",()=>{EZON=!EZON;try{localStorage.setItem("parkutut-ez-v1",EZON?"on":"off");}catch(e){}$("ezBtn").setAttribute("aria-pressed",EZON);jump=true;});
-$("play").addEventListener("click",()=>{if(t>=TOTAL){t=0;jump=true;playing=true;}else playing=!playing;});
+$("play").addEventListener("click",()=>{if(nine){if(nine.t>=nine.T){nine.t=0;nine.paused=false;}else nine.paused=!nine.paused;return;}if(t>=TOTAL){t=0;jump=true;playing=true;}else playing=!playing;});
 $("scrub").addEventListener("input",()=>{t=$("scrub").value/1000*TOTAL;playing=false;jump=true;});
 /* ---------- video: the replay plays once from the start while the view plus its captions are drawn onto one canvas and recorded
    in the phone (MediaRecorder). MP4 where the browser can (WhatsApp and iPhone play it), otherwise WebM. */
@@ -392,9 +393,9 @@ if(!MIME){$("vidBtn").hidden=true;}
    pixel -> lat/lng map (pxmap), so the holes sit where they really are, then every recorded shot is flown, hole after hole. */
 let nine=null;
 const NINE=Array.from({length:9},(_,i)=>(HN<=9?1:10)+i),NINE_PLAYED=DEMO?[]:NINE.filter(n=>played(RND).includes(n)),NINE_OK=!!MIME&&NINE_PLAYED.length>0;
-const NINE_LABEL="Video hole "+NINE[0]+"–"+NINE[8]+" · peta penuh";
+const NINE_LABEL="Lihat hole "+NINE[0]+"–"+NINE[8]+" · peta penuh",NINE_REC="Download video hole "+NINE[0]+"–"+NINE[8];
 $("nineBtn").textContent=NINE_LABEL;$("nineBtn").hidden=$("nineMode").hidden=!NINE_OK;
-$("nineTog").addEventListener("change",()=>{$("nineBtn")._file=null;$("nineBtn").textContent=NINE_LABEL;$("vidMsg").textContent="";});
+$("nineTog").addEventListener("change",()=>{if(nine&&!rec)endNine();$("nineBtn")._file=null;$("nineBtn").textContent=NINE_LABEL;$("vidMsg").textContent="";});
 const sgn=d=>(d>0?"+":"")+d;
 async function makeNine(together){   // together: every hole plays at once, shot 1 of all holes, then shot 2, ...
   const r0=EXT.pxmap[NINE[0]].ref,KX=111320*Math.cos(r0[0]*Math.PI/180),KY=110574,A={};
@@ -470,7 +471,7 @@ async function makeNine(together){   // together: every hole plays at once, shot
     $("hudTop").textContent=top;const hh=q?q[0]+"<small>"+q[1]+"</small>":"";if(hh!==lastHud){shotEl.innerHTML=hh;shotEl.style.opacity=hh?1:0;lastHud=hh;}
     if(end){$("endB").textContent=end.b;$("endP").textContent=end.p;}endEl.classList.toggle("on",!!end&&end.a>.5);
     return{top,q,end};}
-  return{t:0,T,draw,stop(){$("hudTop").innerHTML=prev.top;$("endB").textContent=prev.b;$("endP").textContent=prev.p;lastHud="";}};}
+  return{t:0,T,paused:false,draw,stop(){$("hudTop").innerHTML=prev.top;$("endB").textContent=prev.b;$("endP").textContent=prev.p;lastHud="";}};}
 function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
 function wrapText(x,txt,cx,y,maxW,lh){const words=txt.split(" ");let line="",n=0;for(const w of words){const tt=line?line+" "+w:w;if(x.measureText(tt).width>maxW&&line){x.fillText(line,cx,y+n*lh);n++;line=w;}else line=tt;}x.fillText(line,cx,y+n*lh);}
 function compose(st,o){const c=rec.cv,x=rec.x,w=c.width,h=c.height,u=w/375,src=view==="2d"?$("c2"):$("c3");
@@ -490,8 +491,8 @@ function compose(st,o){const c=rec.cv,x=rec.x,w=c.width,h=c.height,u=w/375,src=v
     x.fillStyle="#e2e8f2";x.font="600 "+14*u+"px "+BODY;wrapText(x,o.end.p,w/2,by+88*u,bw-28*u,18*u);x.globalAlpha=1;x.textAlign="left";}
   x.fillStyle="rgba(255,255,255,.75)";x.font="700 "+12*u+"px "+BODY;x.textAlign="right";x.fillText("parkutut.com",w-12*u,58*u);x.textAlign="left";}
 function setBusy(on){["play","scrub","vidBtn","nineBtn","nineTog"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".tabs button").forEach(b=>b.disabled=on);}
-function resetVid(){$("vidBtn")._file=$("nineBtn")._file=null;$("vidBtn").textContent="Download video";$("nineBtn").textContent=NINE_LABEL;$("vidMsg").textContent="";}
-function endNine(){if(!nine)return;nine.stop();nine=null;t=0;playing=true;jump=true;}
+function resetVid(){$("vidBtn")._file=$("nineBtn")._file=null;$("vidBtn").textContent="Download video";$("nineBtn").textContent=nine?NINE_REC:NINE_LABEL;$("vidMsg").textContent="";}
+function endNine(){if(!nine)return;nine.stop();nine=null;t=0;playing=true;jump=true;$("stage").classList.remove("tall");$("vidBtn").hidden=$("ezBtn").hidden=false;size();}
 async function vidTap(btn,prep){
   const f=btn._file;
   if(f){   // second tap after recording: share the file (the share sheet needs a tap), or save it
@@ -502,19 +503,23 @@ async function vidTap(btn,prep){
   let mr;try{mr=new MediaRecorder(cv.captureStream(30),{mimeType:MIME,videoBitsPerSecond:5e6});}catch(e){endNine();$("vidMsg").textContent="HP ini belum bisa merekam video.";return;}
   const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   mr.onstop=()=>{const ext=MIME.startsWith("video/mp4")?"mp4":"webm",blob=new Blob(chunks,{type:MIME.split(";")[0]}),file=new File([blob],name+"."+ext,{type:blob.type});
-    btn._file=file;rec=null;endNine();setBusy(false);
-    const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();
-    const sh=navigator.canShare&&navigator.canShare({files:[file]});btn.textContent=sh?"Bagikan video":"Simpan video lagi";
-    $("vidMsg").textContent="Video siap ("+(blob.size/1e6).toFixed(1)+" MB, "+ext.toUpperCase()+")."+(sh?" Ketuk Bagikan video untuk kirim ke WhatsApp.":"");};
+    btn._file=file;rec=null;endNine();setBusy(false);   // no automatic download: saved or shared only when the button is tapped
+    const sh=navigator.canShare&&navigator.canShare({files:[file]});btn.textContent=sh?"Bagikan video":"Simpan video";
+    $("vidMsg").textContent="Video siap ("+(blob.size/1e6).toFixed(1)+" MB, "+ext.toUpperCase()+"). Ketuk "+(sh?"Bagikan video untuk simpan atau kirim ke WhatsApp.":"Simpan video untuk download.");};
   rec={mr,cv,x:cv.getContext("2d"),btn};setBusy(true);$("vidMsg").textContent="Merekam video… biarkan layar tetap menyala.";
   if(nine)compose(null,nine.draw(0));else{t=0;playing=true;jump=true;compose(stateAt(0));}
   mr.start(500);}
 $("vidBtn").addEventListener("click",()=>vidTap($("vidBtn"),()=>view==="3d"&&!r3?null:"parkutut-replay-"+CID+"-hole"+HN+"-"+view));
-$("nineBtn").addEventListener("click",()=>vidTap($("nineBtn"),async()=>{$("loading").textContent="Menyiapkan peta 9 hole…";$("loading").hidden=false;
-  try{const tog=$("nineTog").checked;nine=await makeNine(tog);return "parkutut-replay-"+CID+"-hole"+NINE[0]+"-"+NINE[8]+(tog?"-barengan":"");}
-  catch(e){$("vidMsg").textContent="Peta 9 hole tidak bisa dibuat: "+e.message;return null;}finally{$("loading").hidden=true;}}));
+/* 9-hole map (1 Dec 2026): the first tap opens the map on a tall 9:16 stage and plays it (all holes at once by default);
+   recording starts only from the Download button, and the file is saved or shared only on a tap */
+$("nineBtn").addEventListener("click",async()=>{const b=$("nineBtn"),tog=$("nineTog").checked,name="parkutut-replay-"+CID+"-hole"+NINE[0]+"-"+NINE[8]+(tog?"-barengan":"");
+  if(b._file||rec)return vidTap(b,()=>name);
+  if(!nine){$("stage").classList.add("tall");size();$("loading").textContent="Menyiapkan peta 9 hole…";$("loading").hidden=false;
+    try{nine=await makeNine(tog);}catch(e){$("stage").classList.remove("tall");size();$("vidMsg").textContent="Peta 9 hole tidak bisa dibuat: "+e.message;return;}finally{$("loading").hidden=true;}
+    $("vidBtn").hidden=$("ezBtn").hidden=true;b.textContent=NINE_REC;$("vidMsg").textContent="Peta hole "+NINE[0]+"–"+NINE[8]+" sedang diputar. Ketuk "+NINE_REC+" untuk merekam videonya.";return;}
+  vidTap(b,()=>{nine.t=0;nine.paused=false;return name;});});
 function frame(now){const dt=Math.min(100,now-last);last=now;
-  if(nine){nine.t=Math.min(nine.T,nine.t+dt);const o=nine.draw(nine.t);
+  if(nine){if(!nine.paused||rec)nine.t=Math.min(nine.T,nine.t+dt);const o=nine.draw(nine.t);$("play").textContent=nine.t>=nine.T?"Putar ulang":nine.paused?"Lanjut":"Jeda";$("scrub").value=Math.round(nine.t/nine.T*1000);
     if(rec){compose(null,o);rec.btn.textContent="Merekam "+Math.round(nine.t/nine.T*100)+"%";if(nine.t>=nine.T&&rec.mr.state==="recording")rec.mr.stop();}
     requestAnimationFrame(frame);return;}
   if(playing){t+=dt;if(t>=TOTAL){t=TOTAL;playing=false;}}
