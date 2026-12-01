@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fbf8f1">
-<title>Parkutut · Golf bareng Parkutut Caddy</title>
-<meta name="description" content="Parkutut: caddy golf di HP, quiz short game, dan analisa swing dari video.">
+<title>Parkutut · Golf dengan sistem Easy Zone</title>
+<meta name="description" content="Parkutut: main golf dengan sistem Easy Zone. Masuk 90 m dari bendera, beres dalam 3 swing, dan double bogey hilang dari kartu skor.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="parkutut-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -44,6 +44,15 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 32px;display:grid;gap:14px;p
 .cat h2{margin:0;font:400 28px/1.05 var(--f-num);color:var(--sea)}
 .cat p{margin:4px 0 0;color:var(--ink2);font-size:14px;font-weight:500}
 .go{font:400 30px var(--f-num);color:var(--lagoon)}
+/* Easy Zone, the selling point (1 Dec 2026): how the system works, right under the hero */
+.ez{padding:16px 18px;position:relative;isolation:isolate}
+.ez::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--lime);border-radius:18px;box-shadow:inset 0 0 0 1.5px rgba(18,58,79,.25);filter:url(#wc-soft)}
+.ez h2{margin:0 0 8px;font:400 30px/1 var(--f-num);color:var(--ink)}
+.ez ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ez li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:15px;font-weight:600}
+.ez li b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font:800 15px var(--f-body)}
+.ez li strong{color:var(--ink)}
+.ez p{margin:10px 0 0;font-size:14px;font-weight:700;color:var(--ink)}
 .beta{display:inline-block;vertical-align:5px;margin-left:6px;background:var(--lime);color:var(--ink);font:800 11px var(--f-body);text-transform:uppercase;padding:2px 8px;border-radius:99px;letter-spacing:.5px}
 .who{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
 .who span{background:rgba(255,253,248,.8);border-radius:99px;padding:4px 10px}
@@ -79,17 +88,23 @@ dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px so
   <div class="who" id="who"></div>
   <img src="parkutut-icon.png" alt="Logo Parkutut">
   <h1>Parkutut</h1>
-  <p>Course Management untuk kamu yang mau turunin skor mudah dengan data dan analisa</p>
+  <p>Main golf dengan sistem Easy Zone. Turunin skor dengan swing yang kamu punya sekarang.</p>
 </header>
 <main>
+  <section class="ez" aria-labelledby="ezT"><h2 id="ezT">Cara main Easy Zone</h2>
+    <ol>
+      <li><b>1</b><span><strong>Masuk Easy Zone:</strong> bola sampai ≤90 m dari bendera dalam 1 pukulan di par 3, 2 di par 4, 3 di par 5.</span></li>
+      <li><b>2</b><span><strong>≤3 swing:</strong> dari Easy Zone, beres maksimal 3 swing. Chip on, lalu 2 putt.</span></li>
+    </ol>
+    <p>Dua-duanya berhasil, skor paling jelek bogey. Tidak ada double bogey.</p></section>
   <a class="cat c1" href="caddy.html">
     <span class="ico"><img src="cat-caddy.webp" alt=""></span>
-    <span><h2>Parkutut Caddy</h2><p>Break 80, 90, 100 dengan swing yang kamu punya sekarang.</p></span>
+    <span><h2>Parkutut Caddy</h2><p>Caddy di HP yang bawa bola kamu ke Easy Zone: stik dan arah paling aman di tiap pukulan.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c2" href="shortgame.html">
     <span class="ico" aria-hidden="true">?</span>
-    <span><h2>Quiz Short Game</h2><p>10 soal chipping, putting, bunker, dan aturan di sekitar green.</p></span>
+    <span><h2>Quiz Short Game</h2><p>Latihan beres ≤3 swing: 10 soal chipping, putting, bunker, dan aturan di sekitar green.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c3" href="swing.html">
@@ -99,12 +114,12 @@ dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px so
   </a>
   <a class="cat c4" href="stats.html">
     <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-    <span><h2>Statistik &amp; Latihan</h2><p>Riwayat ronde, statistik pukulan, dan saran latihan berikutnya.</p></span>
+    <span><h2>Statistik &amp; Latihan</h2><p>Riwayat ronde, statistik pukulan, dan saran latihan supaya makin sering beres ≤3 swing.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c5" href="bag.html">
     <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="6" ry="4"/><path d="M12 22V12"/><circle cx="12" cy="8" r="1" fill="#123a4f"/></svg></span>
-    <span><h2>Bag Saya</h2><p>Jarak carry dan sebaran tiap stick, plus celah jarak di bag kamu.</p></span>
+    <span><h2>Bag Saya</h2><p>Jarak carry tiap stick, jadi kamu tahu stick mana yang bawa bola ke Easy Zone.</p></span>
     <span class="go" aria-hidden="true">›</span>
   </a>
   <a class="cat c6" href="replay-lab.html">
