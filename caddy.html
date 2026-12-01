@@ -34,6 +34,8 @@ html,body{height:100%;background:#fbf8f1;color:var(--ink)}
 html{overflow:auto;overscroll-behavior-y:auto}
 body{display:flex;flex-direction:column;font-family:var(--f-body);font-size:16px;-webkit-tap-highlight-color:transparent;overflow:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+/* field test 1 Dec 2026: a long press on text selected it and opened Chrome's Touch to Search panel; the app is tapped, not read as a page, so text is not selectable (fields still are) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
