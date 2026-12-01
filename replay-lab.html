@@ -239,7 +239,7 @@ let r3=null;const EXAG=2;
 /* 3D load on phones (field test 1 Dec 2026: 3.1 M triangles a frame from 29 000 trees at 2x pixels).
    LITE (touch screens): 1.25x pixels without antialias, trees on a wider grid; every device: 20-face crowns, open 5-sided trunks. */
 const LITE=matchMedia("(pointer:coarse)").matches,PR3=()=>Math.min(DPR,LITE?1:2),TREE_STEP=LITE?8:4.6;
-/* second pass (still lagging on a phone): LITE also draws at 30 fps, sends the map to the GPU at 1024 px wide (not 2048),
+/* second pass (still lagging on a phone): LITE also sends the map to the GPU at 1024 px wide (not 2048),
    uses a coarser terrain grid, ends the view at 380 m, and the tree-hiding pass only looks at trees near the camera-ball line */
 const dem=await fetch("data/pangkalan-jati-elevation.json").then(r=>r.json());
 const PM=EXT.pxmap[N],det=PM.m[0][0]*PM.m[1][1]-PM.m[0][1]*PM.m[1][0];
@@ -271,8 +271,8 @@ async function make3(){
     const jx=px+((px*7.1+py*3.3)%3.6)-1.8,jy=py+((px*2.7+py*5.9)%3.6)-1.8,k=(Math.round((jy-IMG_TOP)*texScale)*tex.width+Math.round(jx*texScale))*4;
     const r=tc[k],g=tc[k+1],b=tc[k+2];const tree=g<115&&r<75&&b<75&&g>r+15;if(tree&&((px*13+py*7)%10)<(r<30?7:5))spots.push([jx,jy]);}
   /* broadleaf trees like those on Jakarta courses (rain tree, mahogany): a trunk and a wide, flattened low-poly canopy */
-  const trunkG=new THREE.CylinderGeometry(.2,.32,1,5,1,true);trunkG.translate(0,.5,0);
-  const crownG=new THREE.IcosahedronGeometry(1,0);
+  const trunkG=new THREE.CylinderGeometry(.2,.32,1,LITE?3:5,1,true);trunkG.translate(0,.5,0);
+  const crownG=LITE?new THREE.OctahedronGeometry(1,0):new THREE.IcosahedronGeometry(1,0);   // phones: 8-face canopy and 3-sided trunk, 14 triangles a tree
   const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x4a3524}),spots.length);
   const trees=new THREE.InstancedMesh(crownG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),spots.length),m4=new THREE.Matrix4(),col=new THREE.Color(),q=new THREE.Quaternion(),up3=new THREE.Vector3(0,1,0);
   const TR=spots.map(([px,py],k)=>{const s=(.8+((px*31+py*17)%10)/16)*TREE_STEP/4.6,hy=.85+((px+py)%5)/12,v=V(px,py,-.3),th=4.2*hy*s,wa=1+((px*7+py)%5)/14,wb=1+((px+py*11)%5)/14;
@@ -343,7 +343,7 @@ async function make3(){
       R.render(scene,camera);}};}
 
 /* ---------- player ---------- */
-let view="2d",t=0,playing=true,last=performance.now(),jump=true,t3=-1,still=0,drawn3=0;
+let view="2d",t=0,playing=true,last=performance.now(),jump=true,t3=-1,still=0;
 const VIEW_KEY="replay-view-v1";   // 2D or 3D, kept when another hole or round is opened
 size();addEventListener("resize",()=>{size();jump=true;});
 $("loading").hidden=true;
@@ -507,7 +507,7 @@ function frame(now){const dt=Math.min(100,now-last);last=now;
     requestAnimationFrame(frame);return;}
   if(playing){t+=dt;if(t>=TOTAL){t=TOTAL;playing=false;}}
   const st=stateAt(t);hud(st);$("scrub").value=Math.round(t/TOTAL*1000);$("play").textContent=playing?"Jeda":t>=TOTAL?"Putar ulang":"Lanjut";
-  if(view==="2d")draw2(st);else if(r3){if(t!==t3||jump||rec)still=0;else still++;t3=t;if(still<40&&(!LITE||rec||jump||now-drawn3>=31)){drawn3=now;r3.draw(st,jump);}}jump=false;   // LITE: about 30 fps   // 3D: stop drawing after ~40 frames standing still
+  if(view==="2d")draw2(st);else if(r3){if(t!==t3||jump||rec)still=0;else still++;t3=t;if(still<40)r3.draw(st,jump);}jump=false;   // 3D: stop drawing after ~40 frames standing still
   if(rec){compose(st);rec.btn.textContent="Merekam "+Math.round(t/TOTAL*100)+"%";if(!playing&&rec.mr.state==="recording")rec.mr.stop();}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
