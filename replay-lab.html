@@ -34,6 +34,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .end.on{opacity:1}
 .end b{display:block;font:800 54px/1 var(--f-num);color:var(--gold);letter-spacing:1px}
 .end p{margin:6px 0 0;color:#e2e8f2;font-weight:600;font-size:14px}
+.stage.tall .end{padding:6px 12px}.stage.tall .end b{font-size:40px}.stage.tall .end p{display:none}   /* 9-hole map: a small total only, the hole scores are on the map, so the card stays below the course */
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#c9d2e3;background:#19462a}
 .loading[hidden]{display:none}
 .lock{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(251,248,241,.95) var(--grain);color:var(--ink);text-align:center}
@@ -467,7 +468,7 @@ async function makeNine(together){   // together: every hole plays at once, shot
     let q=null,end=null;
     if(together&&t<TE){const k=SLOT.filter(v=>v<=t).length;q=[(k?"Pukulan "+k:"Tee box")+" · semua hole",sub||PL.filter(act).length+" hole main barengan"];}
     else if(curH){const o=curH,cur=o.cur;q=["Hole "+o.n+" · Par "+o.par+(fin(o)&&o.score!=null?" · "+NAME(o.score-o.par):cur?" · Pukulan "+cur.no:""),fin(o)?sub:cur?cur.txt:sub];}
-    else end={a:clamp((t-TE-500)/500,0,1),b:tot+" · "+sgn(vs),p:"Hole "+NINE[0]+"–"+NINE[8]+" · "+scored.map(o=>"H"+o.n+" "+sgn(o.score-o.par)).join(" · ")};
+    else end={a:clamp((t-TE-500)/500,0,1),b:tot+" · "+sgn(vs),p:"Hole "+NINE[0]+"–"+NINE[8]+" · "+scored.map(o=>"H"+o.n+" "+sgn(o.score-o.par)).join(" · "),small:1};
     $("hudTop").textContent=top;const hh=q?q[0]+"<small>"+q[1]+"</small>":"";if(hh!==lastHud){shotEl.innerHTML=hh;shotEl.style.opacity=hh?1:0;lastHud=hh;}
     if(end){$("endB").textContent=end.b;$("endP").textContent=end.p;}endEl.classList.toggle("on",!!end&&end.a>.5);
     return{top,q,end};}
@@ -485,10 +486,10 @@ function compose(st,o){const c=rec.cv,x=rec.x,w=c.width,h=c.height,u=w/375,src=v
   const q=o.q;if(q){const g=x.createLinearGradient(0,h-110*u,0,h);g.addColorStop(0,"rgba(12,22,45,0)");g.addColorStop(1,"rgba(12,22,45,.85)");x.fillStyle=g;x.fillRect(0,h-110*u,w,110*u);
     x.fillStyle="#fff";x.font="800 "+26*u+"px "+NUM;x.fillText(q[0].toUpperCase(),14*u,h-40*u);x.fillStyle="#c9d2e3";x.font="600 "+14*u+"px "+BODY;x.fillText(q[1],14*u,h-17*u);}
   // end card
-  if(o.end){x.globalAlpha=o.end.a;const bx=16*u,bw=w-32*u,bh=118*u,by=h-16*u-bh;
+  if(o.end){x.globalAlpha=o.end.a;const sm=!!o.end.small,bx=16*u,bw=w-32*u,bh=(sm?62:118)*u,by=h-16*u-bh;   // sm: 9-hole map, total only
     x.fillStyle="rgba(12,22,45,.9)";rrect(x,bx,by,bw,bh,18*u);x.fill();x.lineWidth=2*u;x.strokeStyle="#ffc400";x.stroke();
-    x.textAlign="center";x.fillStyle="#ffc400";x.font="800 "+54*u+"px "+NUM;x.fillText(o.end.b.toUpperCase(),w/2,by+62*u);
-    x.fillStyle="#e2e8f2";x.font="600 "+14*u+"px "+BODY;wrapText(x,o.end.p,w/2,by+88*u,bw-28*u,18*u);x.globalAlpha=1;x.textAlign="left";}
+    x.textAlign="center";x.fillStyle="#ffc400";x.font="800 "+(sm?40:54)*u+"px "+NUM;x.fillText(o.end.b.toUpperCase(),w/2,by+(sm?46:62)*u);
+    if(!sm){x.fillStyle="#e2e8f2";x.font="600 "+14*u+"px "+BODY;wrapText(x,o.end.p,w/2,by+88*u,bw-28*u,18*u);}x.globalAlpha=1;x.textAlign="left";}
   x.fillStyle="rgba(255,255,255,.75)";x.font="700 "+12*u+"px "+BODY;x.textAlign="right";x.fillText("parkutut.com",w-12*u,58*u);x.textAlign="left";}
 function setBusy(on){["play","scrub","vidBtn","nineBtn","nineTog"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".tabs button").forEach(b=>b.disabled=on);}
 function resetVid(){$("vidBtn")._file=$("nineBtn")._file=null;$("vidBtn").textContent="Download video";$("nineBtn").textContent=nine?NINE_REC:NINE_LABEL;$("vidMsg").textContent="";}
