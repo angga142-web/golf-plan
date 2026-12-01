@@ -614,7 +614,7 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
   <button class="zbtn toolsbtn" id="toolsBtn" type="button" aria-expanded="false" aria-controls="mTools">⋯ Alat</button>
   <div class="mtools" id="mTools" hidden>
     <button class="zbtn" id="zoomBtn" type="button" aria-pressed="false">Zoom</button>
-    <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button></div>
+    <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button><button class="zbtn" id="ezBtn" type="button" aria-pressed="true">Easy Zone</button></div>
     <button class="zbtn simbtn" id="simBtn" type="button" aria-pressed="false">Coba posisi bola</button>
   </div>
   <button class="zbtn mulbtn" id="mulBtn" type="button" hidden>↶ Mulligan</button>
@@ -1400,7 +1400,12 @@ function pill(x,y,txt,bg,fg){const w=(26+txt.length*18)*Z;x=Math.min(VB[0]+VB[2]
   return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+Z.toFixed(3)+')"><rect x="'+(-w/Z/2)+'" y="-25" width="'+(w/Z)+'" height="50" rx="13" fill="'+bg+'" stroke="#123a4f" stroke-width="3.5"/><text y="2" text-anchor="middle" dominant-baseline="central" class="ovt" fill="'+fg+'">'+txt+'</text></g>';}
 const fs=px=>' style="font-size:'+zx(px)+'px"';
 /* radar: hairline rings around the pin, only between ball and pin; far away (over 150 m) only every 100 m */
-function rings(n,g,D){const P=g.pin,sd=P[0]<900?1:-1,hd=H18[n-1];let h="";
+/* Easy Zone on the map (1 Dec 2026): the 90 m circle around the pin, shaded, with a label; Easy Zone button turns it off (parkutut-ez-v1, this phone) */
+let EZON=true;try{EZON=localStorage.getItem("parkutut-ez-v1")!=="off";}catch(e){}
+function ezRing(g){if(!EZON)return"";const P=g.pin,r=ZONE*g.scale,TE=teeOf(g.n),L=Math.hypot(TE[0]-P[0],TE[1]-P[1])||1,lx=P[0]+(TE[0]-P[0])/L*r,ly=P[1]+(TE[1]-P[1])/L*r;
+  return'<circle cx="'+P[0]+'" cy="'+P[1]+'" r="'+r.toFixed(1)+'" fill="#e3f27a" fill-opacity=".2" stroke="#123a4f" stroke-opacity=".55" stroke-width="'+zx(7)+'"/><circle cx="'+P[0]+'" cy="'+P[1]+'" r="'+r.toFixed(1)+'" fill="none" stroke="#e3f27a" stroke-width="'+zx(4)+'" stroke-dasharray="'+zx(12)+' '+zx(8)+'"/>'+
+    '<text class="rgi"'+fs(17)+' x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#e3f27a" stroke-width="'+zx(6)+'" paint-order="stroke">EASY ZONE</text>';}
+function rings(n,g,D){const P=g.pin,sd=P[0]<900?1:-1,hd=H18[n-1];let h=ezRing(g);
   const ms=[];if(D>150){for(let m=100;m<=D;m+=100){ms.push(m);if(m===100&&D>=150)ms.push(150);}}else for(let m=20;m<=D;m+=20)ms.push(m);
   const spot=(r,dy)=>{const a=[60,45,75,30,90,15,105,0,120,135,150,165,180].map(d=>(sd>0?d:180-d)*Math.PI/180).find(a=>{const x=P[0]+Math.cos(a)*r,y=P[1]+Math.sin(a)*r+dy;
       return x>VB[0]+30*Z&&x<VB[0]+VB[2]-30*Z&&y>VB[1]+14*Z&&y<VB[1]+VB[3]-14*Z;});return a==null?null:[P[0]+Math.cos(a)*r,P[1]+Math.sin(a)*r];};
@@ -1582,6 +1587,7 @@ async function loadTerrain(){if(terrain||terrainLoading||C.dem===false)return;te
 }
 $("terrainBtn").addEventListener("click",()=>{terrainOn=!terrainOn;$("terrainBtn").setAttribute("aria-pressed",terrainOn);render();loadTerrain();});
 $("terrainBtn").hidden=C.dem===false;
+$("ezBtn").setAttribute("aria-pressed",EZON);$("ezBtn").addEventListener("click",()=>{EZON=!EZON;try{localStorage.setItem("parkutut-ez-v1",EZON?"on":"off");}catch(e){}$("ezBtn").setAttribute("aria-pressed",EZON);render();});
 $("mapCredit").textContent=(C.auto?"© OpenStreetMap contributors · ":"")+"Citra: Esri"+(C.dem?" · Elevasi: DEMNAS BIG":"");
 if("serviceWorker" in navigator&&/^(https:|http:\/\/localhost)/.test(location.href))navigator.serviceWorker.register("sw.js").catch(()=>{});   // works offline after the first visit
 if(location.protocol!=="file:")loadTerrain();

@@ -44,6 +44,8 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
 .lock button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font:800 19px var(--f-num);text-transform:uppercase;cursor:pointer}
 .lock .msg{min-height:22px;margin:10px 0 0;font-weight:700;color:var(--red)}
 .ctrl{display:flex;align-items:center;gap:10px;margin-top:10px}
+.eztog{position:absolute;z-index:3;top:46px;right:10px;min-height:34px;padding:0 10px;border-radius:999px;border:2px solid #e3f27a;background:rgba(18,58,79,.75);color:#e3f27a;font:800 13px var(--f-num);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.eztog[aria-pressed=false]{border-color:rgba(255,255,255,.5);color:rgba(255,255,255,.7);text-decoration:line-through}
 .ctrl button{min-height:48px;min-width:132px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font:800 19px var(--f-num);text-transform:uppercase;cursor:pointer}
 .ctrl input{flex:1;height:44px;accent-color:var(--gold)}
 .vid{width:100%;min-height:48px;margin-top:8px;border:2px solid var(--gold);border-radius:12px;background:none;color:inherit;font:800 19px var(--f-num);text-transform:uppercase;cursor:pointer}
@@ -75,6 +77,7 @@ header h1{margin:0;font:800 22px/1 var(--f-num);text-transform:uppercase;letter-
     <canvas id="c2" aria-label="Replay 2D"></canvas>
     <canvas id="c3" aria-label="Replay 3D" hidden></canvas>
     <div class="hud" id="hudTop"></div>
+    <button type="button" class="eztog" id="ezBtn" aria-pressed="true">Easy Zone</button>
     <div class="shot" id="shot"></div>
     <div class="end" id="end"><b id="endB">PAR</b><p id="endP"></p></div>
     <div class="loading" id="loading">Memuat hole…</div>
@@ -216,7 +219,10 @@ function proj(px,py,h){const dx=px-cam.c[0],dy=py-cam.c[1],ca=Math.cos(cam.a),sa
   const rx=dx*ca-dy*sa,ry=dx*sa+dy*ca;return[W/2+cam.z*rx,H*.56+cam.z*TILT*ry-(h||0)*S*cam.z*.8];}
 function draw2(st){cam=cam2(st);const x=x2;x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle="#19462a";x.fillRect(0,0,W,H);
   x.save();x.translate(W/2,H*.56);x.scale(cam.z,cam.z*TILT);x.rotate(cam.a);x.translate(-cam.c[0],-cam.c[1]);
-  x.imageSmoothingQuality="high";x.drawImage(tex,0,IMG_TOP,1080,IMG_H);x.restore();
+  x.imageSmoothingQuality="high";x.drawImage(tex,0,IMG_TOP,1080,IMG_H);
+  if(EZON){x.beginPath();x.arc(PIN[0],PIN[1],EZ_R,0,Math.PI*2);x.fillStyle="rgba(227,242,122,.2)";x.fill();x.lineWidth=5/cam.z;x.strokeStyle="rgba(18,58,79,.55)";x.stroke();x.setLineDash([12/cam.z,8/cam.z]);x.lineWidth=3/cam.z;x.strokeStyle="#e3f27a";x.stroke();x.setLineDash([]);}   // Easy Zone
+  x.restore();
+  if(EZON){const q=proj(EZ_L[0],EZ_L[1],0);x.font="800 12px Nunito,system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";x.lineWidth=4;x.strokeStyle="#e3f27a";x.strokeText("EASY ZONE",q[0],q[1]);x.fillStyle="#123a4f";x.fillText("EASY ZONE",q[0],q[1]);}
   const path=(pts,ground)=>{x.beginPath();pts.forEach((p,k)=>{const q=proj(p.px,p.py,ground?0:p.h);k?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});};
   const stroke=(w,c)=>{x.lineWidth=w;x.strokeStyle=c;x.stroke();};
   x.lineCap=x.lineJoin="round";
@@ -236,6 +242,9 @@ function draw2(st){cam=cam2(st);const x=x2;x.setTransform(DPR,0,0,DPR,0,0);x.fil
 
 /* ---------- 3D view (three.js, loaded the first time it is opened) ---------- */
 let r3=null;const EXAG=2;
+/* Easy Zone (1 Dec 2026): the 90 m circle around the pin in 2D and 3D, label on the side facing the tee; toggle kept on this phone */
+const EZ_R=90*S,EZ_L=(()=>{const L=Math.hypot(TEE[0]-PIN[0],TEE[1]-PIN[1])||1;return[PIN[0]+(TEE[0]-PIN[0])/L*EZ_R,PIN[1]+(TEE[1]-PIN[1])/L*EZ_R];})();
+let EZON=true;try{EZON=localStorage.getItem("parkutut-ez-v1")!=="off";}catch(e){}
 /* 3D load on phones (field test 1 Dec 2026: 3.1 M triangles a frame from 29 000 trees at 2x pixels).
    LITE (touch screens): 1.25x pixels without antialias, trees on a wider grid; every device: 20-face crowns, open 5-sided trunks. */
 const LITE=matchMedia("(pointer:coarse)").matches,PR3=()=>Math.min(DPR,LITE?1:2),TREE_STEP=LITE?8:4.6;
@@ -314,6 +323,8 @@ async function make3(){
   const RAD=s=>s.kind==="putt"?[.05,.16]:[.16,.55];
   const done=SHOTS.map(s=>{const g=new THREE.Group(),p=ptsOf(s.trail),r=RAD(s);if(p.length>1&&s.dist>.05)g.add(tube(p,r[0],core),tube(p,r[1],glow));/* OB/penalty notes have no flight */g.visible=false;scene.add(g);return g;});
   let live=new THREE.Group(),liveKey="";scene.add(live);
+  const ezPts=[];for(let k=0;k<96;k++){const a=k/96*Math.PI*2;ezPts.push(V(PIN[0]+Math.cos(a)*EZ_R,PIN[1]+Math.sin(a)*EZ_R,.35));}
+  const ezRing=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ezPts,true),96,.28,4,true),new THREE.MeshBasicMaterial({color:0xe3f27a}));scene.add(ezRing);
   // camera: behind the ball, looking down the shot; orbit the pin at the end
   const dirOf=i=>{const s=SHOTS[i];return new THREE.Vector3(Math.cos(s.dir),0,Math.sin(s.dir));};
   const up=new THREE.Vector3(0,1,0);
@@ -333,7 +344,7 @@ async function make3(){
     resize(){R.setPixelRatio(PR3());R.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();},
     draw(st,jump){const c=cam3(st);if(!smooth||jump)smooth={pos:c.pos.clone(),look:c.look.clone()};else{smooth.pos.lerp(c.pos,.18);smooth.look.lerp(c.look,.18);}
       camera.position.copy(smooth.pos);camera.lookAt(smooth.look);
-      const nDone=st.ph==="end"?SHOTS.length:st.i;done.forEach((g,k)=>g.visible=k<nDone);
+      ezRing.visible=EZON;const nDone=st.ph==="end"?SHOTS.length:st.i;done.forEach((g,k)=>g.visible=k<nDone);
       const lk=st.ph+":"+st.i+":"+st.trail.length;if(lk!==liveKey){liveKey=lk;   // the tube is rebuilt only when the trail grew
       scene.remove(live);live.traverse(o=>{if(o.geometry)o.geometry.dispose();});live=new THREE.Group();
       if(st.ph!=="end"&&st.trail.length>2&&SHOTS[st.i].dist>.05){const p=ptsOf(st.trail),r=RAD(SHOTS[st.i]);live.add(tube(p,r[0],core),tube(p,r[1],glow));}scene.add(live);}
@@ -369,6 +380,7 @@ $("lockForm").addEventListener("submit",async e=>{e.preventDefault();const code=
     $("lock").hidden=true;$("vmsg").textContent="";await open3();
   }catch(err){$("vmsg").textContent="Tidak bisa memeriksa kode. Cek koneksi lalu coba lagi.";}
   finally{$("vbtn").disabled=false;}});
+$("ezBtn").setAttribute("aria-pressed",EZON);$("ezBtn").addEventListener("click",()=>{EZON=!EZON;try{localStorage.setItem("parkutut-ez-v1",EZON?"on":"off");}catch(e){}$("ezBtn").setAttribute("aria-pressed",EZON);jump=true;});
 $("play").addEventListener("click",()=>{if(t>=TOTAL){t=0;jump=true;playing=true;}else playing=!playing;});
 $("scrub").addEventListener("input",()=>{t=$("scrub").value/1000*TOTAL;playing=false;jump=true;});
 /* ---------- video: the replay plays once from the start while the view plus its captions are drawn onto one canvas and recorded
