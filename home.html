@@ -52,6 +52,7 @@ main{max-width:560px;margin:0 auto;padding:6px 16px 32px;display:grid;gap:14px;p
 .ez li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:15px;font-weight:600}
 .ez li b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font:800 15px var(--f-body)}
 .ez li strong{color:var(--ink)}
+.ez li.one{grid-template-columns:1fr}
 .ez p{margin:10px 0 0;font-size:14px;font-weight:700;color:var(--ink)}
 .beta{display:inline-block;vertical-align:5px;margin-left:6px;background:var(--lime);color:var(--ink);font:800 11px var(--f-body);text-transform:uppercase;padding:2px 8px;border-radius:99px;letter-spacing:.5px}
 .who{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
@@ -118,10 +119,9 @@ footer{padding:0 16px calc(6px + env(safe-area-inset-bottom,0px));font-size:12px
 <main>
   <section class="ez" aria-labelledby="ezT"><h2 id="ezT">Cara main Easy Zone</h2>
     <ol>
-      <li><b>1</b><span><strong>Masuk Easy Zone:</strong> ≤90 m dari bendera dalam 1 pukulan (par 3), 2 (par 4), 3 (par 5).</span></li>
-      <li><b>2</b><span><strong>≤3 swing:</strong> dari situ beres maksimal 3 swing: chip on, 2 putt.</span></li>
+      <li class="one"><span><strong>Masuk Easy Zone:</strong> ≤90 m dari bendera dalam 1 pukulan (par 3), 2 (par 4), 3 (par 5).</span></li>
     </ol>
-    <p>Dua-duanya berhasil = paling jelek bogey. Tidak ada double bogey.</p></section>
+    <p>Satu target tiap hole: masuk Easy Zone, lalu chip dan putt.</p></section>
   <a class="cat c1" href="caddy.html">
     <span class="ico"><img src="cat-caddy.webp" alt=""></span>
     <span><h2>Caddy</h2><p>Stik &amp; arah paling aman ke Easy Zone.</p></span>
