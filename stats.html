@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fbf8f1">
-<title>Parkutut · Statistik &amp; Latihan</title>
+<title>Parkutut · Riwayat &amp; Statistik</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="parkutut-icon.png">
 <script src="auth.js?v=5"></script>
@@ -39,6 +39,20 @@ td.ok{color:var(--good);font-weight:700}td.bad{color:var(--red);font-weight:700}
 .row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .row:first-of-type{border-top:0}
 .row small{display:block;color:var(--ink2)}
+/* round history with its score card (2 Dec 2026): tap a round to open the card */
+details.rd{border-top:1px solid var(--line)}details.rd:first-of-type{border-top:0}
+details.rd summary{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;cursor:pointer}
+details.rd summary::-webkit-details-marker{display:none}
+details.rd summary small{display:block;color:var(--ink2)}details.rd summary b{font:800 22px/1 var(--f-num)}
+details.rd summary .arr{color:var(--ink2);font-size:12px;font-weight:700}details.rd[open] summary .arr{transform:rotate(180deg)}
+.sc{width:100%;border-collapse:collapse;font-size:12.5px;margin:2px 0 8px;table-layout:fixed}
+.sc th,.sc td{padding:4px 0;text-align:center;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:600}
+.sc th{color:var(--ink2);font-size:11px}.sc td:first-child,.sc th:first-child{text-align:left;width:38px;font-weight:700;color:var(--ink2)}
+.sc .tot{font-weight:800;background:var(--mist)}
+.sc i{display:inline-grid;place-items:center;min-width:22px;height:22px;font-style:normal;font-weight:800;border-radius:50%}
+.sc i.b{background:var(--red);color:#fff}.sc i.p{border:1.5px solid var(--ink2)}.sc i.o{background:#dbe6ff;border-radius:4px}.sc i.d{background:var(--ink);color:#fff;border-radius:4px}
+.sclegend{font-size:11.5px;color:var(--ink2);margin:0 0 4px}.rdacts{display:flex;gap:8px;margin:0 0 10px}
+.rdacts a{font-size:13px;font-weight:700;color:var(--blue)}
 .go{display:block;text-align:center;padding:13px;border-radius:12px;background:var(--gold);color:var(--ink);font:800 20px var(--f-num);text-transform:uppercase;text-decoration:none;border:0;width:100%;cursor:pointer}
 .sync{font-size:12px;color:var(--ink2);text-align:center;margin:0}
 </style>
@@ -46,13 +60,14 @@ td.ok{color:var(--good);font-weight:700}td.bad{color:var(--red);font-weight:700}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
-<header><div class="nav"><a href="home.html">‹ Beranda</a><button type="button" id="who"></button></div><h1>Statistik &amp; Latihan</h1><p id="sub"></p></header>
+<header><div class="nav"><a href="home.html">‹ Beranda</a><button type="button" id="who"></button></div><h1>Riwayat &amp; Statistik</h1><p id="sub"></p></header>
 <main id="app"></main>
 <script>
 const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
 const pct=(a,b)=>b?Math.round(a/b*100):0,f1=v=>(Math.round(v*10)/10+"").replace(".",",");
 const RES=[["ok","Lurus"],["L","Kiri"],["R","Kanan"],["duff","Grounded"],["top","Topping"],["pen","Penalti"]];
+const CLAB={"WOOD":"3W / 2HY","WOOD 2":"5W / 3HY","GW":"AW"},cl=c=>CLAB[c]||c;   // same short names as Caddy
 const QLAB={chip:"Chipping",putt:"Putting",bunker:"Bunker",aturan:"Aturan",teknik:"Teknik"};
 
 function header(){const u=PK.user();$("who").textContent=u&&u.type!=="guest"?u.label+" · Keluar":u?"Guest · Masuk":"Masuk";
@@ -70,12 +85,14 @@ function render(){header();
   const avg=a=>a.length?a.reduce((s,r)=>s+r.total,0)/a.length:null;
   let ph=0,pt=0,three=0,one=0;rounds.forEach(r=>(r.putts||[]).forEach(p=>{if(p==null)return;ph++;pt+=p;if(p>=3)three++;if(p<=1)one++;}));
   h+='<div class="card"><h2>Ringkasan</h2><div class="kpis"><div class="kpi"><b>'+(full.length?f1(avg(full)):"–")+'</b><span>rata-rata 18 hole</span></div><div class="kpi"><b>'+(full.length?Math.min(...full.map(r=>r.total)):nine.length?Math.min(...nine.map(r=>r.total)):"–")+'</b><span>skor terbaik'+(full.length?"":nine.length?" (9 hole)":"")+'</span></div><div class="kpi"><b>'+(ph?f1(pt/ph):"–")+'</b><span>putt per hole</span></div></div></div>';
+  /* ---- round history with score cards (2 Dec 2026) ---- */
+  h+='<div class="card"><h2>Riwayat ronde</h2>'+(rounds.length?'<p class="sclegend">Ketuk ronde untuk lihat kartu skor. ● merah birdie · ○ par · ▢ bogey · ■ double+</p>'+rounds.slice(0,20).map(scoreCard).join(""):'<p class="muted">Belum ada ronde. <a href="caddy.html">Mulai main dengan Parkutut Caddy</a>.</p>')+'</div>';
   /* ---- shots by club ---- */
   const by={},sg={};let pens=0;rounds.forEach(r=>{Object.entries(r.shots||{}).forEach(([c,o])=>{const t=by[c]=by[c]||{n:0};Object.entries(o).forEach(([k,v])=>{t[k]=(t[k]||0)+v;t.n+=v;if(k==="pen")pens+=v;});});
     Object.entries(r.short||{}).forEach(([k,v])=>{sg[k]=(sg[k]||0)+v;});});
   const clubs=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
   h+='<div class="card"><h2>Statistik pukulan</h2>'+(clubs.length?'<table><thead><tr><th>Stik</th><th>Pukulan</th><th>Lurus</th><th>Kiri</th><th>Kanan</th><th>Gr/Top</th><th>Pen</th></tr></thead><tbody>'
-    +clubs.map(([c,t])=>{const ok=pct(t.ok||0,t.n);return'<tr><td>'+esc(c)+'</td><td>'+t.n+'</td><td class="'+(t.n>=4?ok>=60?"ok":ok<45?"bad":"":"")+'">'+ok+'%</td><td>'+(t.L||0)+'</td><td>'+(t.R||0)+'</td><td>'+((t.duff||0)+(t.top||0))+'</td><td>'+(t.pen||0)+'</td></tr>';}).join("")+'</tbody></table>'
+    +clubs.map(([c,t])=>{const ok=pct(t.ok||0,t.n);return'<tr><td>'+esc(cl(c))+'</td><td>'+t.n+'</td><td class="'+(t.n>=4?ok>=60?"ok":ok<45?"bad":"":"")+'">'+ok+'%</td><td>'+(t.L||0)+'</td><td>'+(t.R||0)+'</td><td>'+((t.duff||0)+(t.top||0))+'</td><td>'+(t.pen||0)+'</td></tr>';}).join("")+'</tbody></table>'
     :'<p class="muted">Belum ada pukulan tercatat. Di Parkutut Caddy, tekan hasil tiap pukulan (Straight, Kiri, Kanan, Grounded, Topping, Penalti) supaya tabel ini terisi.</p>');
   const sgn=Object.values(sg).reduce((a,b)=>a+b,0);if(sgn)h+='<p class="muted" style="margin-top:10px">Short game: '+sgn+' pukulan, '+pct(sg.ok||0,sgn)+'% bagus. Putting: '+ph+' hole, '+three+'× 3-putt atau lebih, '+one+'× 1-putt.</p>';
   h+='</div>';
@@ -84,8 +101,6 @@ function render(){header();
   if(par[3][1]+par[4][1]+par[5][1])h+='<div class="card"><h2>Skor per tipe hole</h2><div class="kpis">'+[3,4,5].map(p=>'<div class="kpi"><b>'+(par[p][1]?f1(par[p][0]/par[p][1]):"–")+'</b><span>rata-rata par '+p+'</span></div>').join("")+'</div></div>';
   /* ---- tips ---- */
   h+='<div class="card"><h2>Saran latihan berikutnya</h2><ul class="tips">'+tips({rounds,by,sg,sgn,ph,pt,three,pens,par,swings,quiz}).map(t=>'<li><b>'+t[0]+'</b>'+t[1]+'</li>').join("")+'</ul></div>';
-  /* ---- round history ---- */
-  h+='<div class="card"><h2>Riwayat ronde</h2>'+(rounds.length?rounds.slice(0,20).map(r=>'<div class="row"><div>'+new Date(r.date).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(r.courseName||"")+'<small>'+(r.holes===9?"9 hole":"18 hole")+' · tee '+esc(r.tee||"")+' · target Break '+r.brk+(r.caddy?" · caddy "+esc(r.caddy):"")+'</small></div><div style="text-align:right"><b>'+r.total+'</b><small>'+(r.n>=(r.holes||18)?(r.vsPar>=0?"+":"")+r.vsPar:r.n+" hole")+'</small></div></div>').join(""):'<p class="muted">Belum ada ronde. <a href="caddy.html">Mulai main dengan Parkutut Caddy</a>.</p>')+'</div>';
   /* ---- swing ---- */
   const bad={};swings.forEach(s=>(s.bad||[]).forEach(b=>bad[b]=(bad[b]||0)+1));const topBad=Object.entries(bad).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const tempos=swings.map(s=>s.tempo).filter(v=>isFinite(v)&&v>0),turns=swings.map(s=>s.sh).filter(v=>isFinite(v));
@@ -100,6 +115,19 @@ function render(){header();
   h+='<p class="sync">Data akun disimpan di server Parkutut dan sinkron antar-HP.</p>';
   $("app").innerHTML=h;}
 
+/* one round: summary line, and on tap its score card (front and back nine: par, score, putts) */
+function scoreCard(r){const sc=r.scores||[],pr=r.pars||[],pt=r.putts||[],has=i=>sc[i]!=null;
+  const cell=i=>{const s=sc[i];if(s==null)return"·";const d=s-(pr[i]||0);return'<i class="'+(d<0?"b":d===0?"p":d===1?"o":"d")+'">'+s+'</i>';};
+  const sum=(a,f,t)=>{let x=0,n=0;for(let i=f;i<t;i++)if(a[i]!=null){x+=a[i];n++;}return n?x:"–";};
+  const nine=(f,t,lab)=>{if(![...Array(t-f).keys()].some(k=>has(f+k)))return"";const ix=[...Array(t-f).keys()].map(k=>f+k);
+    return'<table class="sc"><thead><tr><th>Hole</th>'+ix.map(i=>'<th>'+(i+1)+'</th>').join("")+'<th class="tot">'+lab+'</th></tr></thead><tbody>'+
+      '<tr><td>Par</td>'+ix.map(i=>'<td>'+(pr[i]||"")+'</td>').join("")+'<td class="tot">'+sum(pr,f,t)+'</td></tr>'+
+      '<tr><td>Skor</td>'+ix.map(i=>'<td>'+cell(i)+'</td>').join("")+'<td class="tot">'+sum(sc,f,t)+'</td></tr>'+
+      '<tr><td>Putt</td>'+ix.map(i=>'<td>'+(pt[i]==null?"":pt[i])+'</td>').join("")+'<td class="tot">'+sum(pt,f,t)+'</td></tr></tbody></table>';};
+  return'<details class="rd"><summary><span>'+new Date(r.date).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+' · '+esc(r.courseName||"")+'<small>'+(r.holes===9?"9 hole":"18 hole")+' · tee '+esc(r.tee||"")+' · target Break '+r.brk+(r.caddy?" · caddy "+esc(r.caddy):"")+'</small></span>'+
+    '<span style="text-align:right"><b>'+r.total+'</b><small>'+(r.n>=(r.holes||18)?(r.vsPar>=0?"+":"")+r.vsPar:r.n+" hole")+' <span class="arr">▾</span></small></span></summary>'+
+    nine(0,9,"Out")+nine(9,18,"In")+(r.track?'<div class="rdacts"><a href="replay-lab.html?r='+r.id+'">Replay ronde ›</a><a href="caddy-sm.html?c='+encodeURIComponent(r.course)+'&amp;ana='+r.id+'">Analisa per hole ›</a></div>':'')+'</details>';}
+
 /* training suggestions, most useful first, at most 4 */
 function tips(d){const t=[];
   if(d.ph>=9){const avg=d.pt/d.ph,r3=d.three/d.ph;
@@ -107,7 +135,7 @@ function tips(d){const t=[];
   const roundsN=d.rounds.length||1;if(d.pens/roundsN>=2)t.push([8,"Main aman dari tee",'Rata-rata '+f1(d.pens/roundsN)+' penalti per ronde. Di hole sempit, tee off pakai stik yang paling sering lurus di tabel, bidik sisi yang aman sesuai saran Parkutut Caddy.']);
   Object.entries(d.by).filter(([c,x])=>x.n>=4&&pct(x.ok||0,x.n)<50).sort((a,b)=>pct(a[1].ok||0,a[1].n)-pct(b[1].ok||0,b[1].n)).slice(0,2).forEach(([c,x])=>{
     const dir=(x.L||0)+(x.R||0),con=(x.duff||0)+(x.top||0),side=(x.R||0)>=(x.L||0)?"kanan":"kiri";
-    t.push([7,"Latihan "+c,dir>=con?'Baru '+pct(x.ok||0,x.n)+'% lurus, paling sering ke '+side+'. Di driving range taruh dua stik di tanah sebagai garis arah (kaki dan target), pukul 20 bola dengan '+c+' fokus pada face square saat impact.':
+    t.push([7,"Latihan "+cl(c),dir>=con?'Baru '+pct(x.ok||0,x.n)+'% lurus, paling sering ke '+side+'. Di driving range taruh dua stik di tanah sebagai garis arah (kaki dan target), pukul 20 bola dengan '+cl(c)+' fokus pada face square saat impact.':
       'Baru '+pct(x.ok||0,x.n)+'% lurus, banyak grounded/topping. Latihan kontak: taruh handuk 10 cm di belakang bola, pukul 20 bola tanpa menyentuh handuk. Tangan di depan bola saat impact.']);});
   if(d.sgn>=5&&pct(d.sg.ok||0,d.sgn)<60)t.push([6,"Chipping",'Short game baru '+pct(d.sg.ok||0,d.sgn)+'% bagus. Latihan 30 bola dari pinggir green dengan SW, PW, dan 8i, lalu cek pilihan stik di <a href="shortgame.html">Quiz Short Game</a>.']);
   const p3=d.par[3],p4=d.par[4];if(p3[1]>=4&&p4[1]>=4&&(p3[0]/p3[1]-3)-(p4[0]/p4[1]-4)>=.5)t.push([5,"Iron ke green",'Par 3 kamu lebih berat dari par 4. Latihan jarak iron 120–160 m: pilih target bendera di range dan catat carry tiap stik di Jarak pukulan.']);
