@@ -1315,8 +1315,16 @@ function setView(to,now){const from=now?to:VB||to;VB=to;Z=to[2]/(map.getBounding
   const step=t=>{const k=Math.min(1,(t-t0)/350),e=1-Math.pow(1-k,3);map.setAttribute("viewBox",from.map((v,i)=>(v+(to[i]-v)*e).toFixed(1)).join(" "));if(k<1)anim=requestAnimationFrame(step);};
   map.setAttribute("viewBox",from.join(" "));anim=requestAnimationFrame(step);}
 const zx=v=>(v*Z).toFixed(1);
-function pill(x,y,txt,bg,fg){const w=(26+txt.length*18)*Z;x=Math.min(VB[0]+VB[2]-w/2-6*Z,Math.max(VB[0]+w/2+6*Z,x));
-  return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+Z.toFixed(3)+')"><rect x="'+(-w/Z/2)+'" y="-25" width="'+(w/Z)+'" height="50" rx="13" fill="'+bg+'" stroke="#123a4f" stroke-width="3.5"/><text y="2" text-anchor="middle" dominant-baseline="central" class="ovt" fill="'+fg+'">'+txt+'</text></g>';}
+/* risk of the shot as planned with the club in hand (4 Dec 2026): the approach-miss oval around where that club lands, plus how hard
+   the club must be swung. hi: water or off the map (OB) in 4+ of 49 points, or the club is 8% short; mid: any water/OB, sand or trees
+   in over 10%, or a swing outside 80-100%; lo: the rest */
+function shotRisk(n,b,X,Y,r,club){const g=G[n];if(!r||r.short||!r.d||r.d<30)return"lo";
+  const crRec=r.c&&carryOf(r.c.club),crSel=club&&carryOf(club),d=club&&club!==(r.c&&r.c.club)&&crRec&&crSel?r.d*crSel/crRec:r.d;
+  const T=[b[0]+(X-b[0])*d/r.d,b[1]+(Y-b[1])*d/r.d],o=missOval(b,T,d,lieNow(n,b)),a=o.deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);let w=0,s=0,N=0;
+  for(let i=0;i<=4;i++)for(let k=0;k<(i?12:1);k++){const t=k/12*2*Math.PI,ex=Math.cos(t)*o.rx*i/4,ey=Math.sin(t)*o.ry*i/4,x=o.c[0]+ex*ca-ey*sa,y=o.c[1]+ex*sa+ey*ca;N++;
+    if(x<0||x>1080||y<g.top||y>g.bot){w++;continue;}if(onGreen(n,[x,y]))continue;const cd=codeAt(g,x,y);if(cd===2)w++;else if(cd===1||inTrees(n,[x,y]))s++;}
+  const cr=crSel?crSel-C.adj:0,pw=cr?r.d/cr:1;
+  return w>=4||pw>1.08?"hi":w>0||s>N*.1||pw>1||pw<.8?"mid":"lo";}
 const fs=px=>' style="font-size:'+zx(px)+'px"';
 /* radar: hairline rings around the pin, only between ball and pin; far away (over 150 m) only every 100 m */
 /* Easy Zone on the map (1 Dec 2026): the 90 m circle around the pin, shaded, with a label; Easy Zone button turns it off (parkutut-ez-v1, this phone) */
@@ -1538,10 +1546,16 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
         '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
     h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(7)+'"/>';
     const dz=elevationChange(n,b);
-    const txt=m0(rec.d)+" m"+(dz?" · "+(dz>0?"↑":"↓")+Math.abs(dz)+" m":""),w=(26+txt.length*18)*Z,ct=clubTxt(rec.c);   // distance tag left of the landing spot, club and power under it
-    let px=X-44*Z-w/2;if(px<VB[0]+w/2+6*Z)px=X+44*Z+w/2;
-    h+=pill(px,Y-(ct?14*Z:0),txt,"#ffc400","#123a4f");
-    if(ct)h+='<text class="ovc"'+fs(26)+' x="'+Math.min(VB[0]+VB[2]-(6+ct.length*7)*Z,Math.max(VB[0]+(6+ct.length*7)*Z,px)).toFixed(1)+'" y="'+(Y+34*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+ct+'</text>';}
+    /* distance badge (4 Dec 2026): a round badge on the ball's path just short of the landing ring, bigger numbers, and an outline
+       for the risk of this distance with the club in hand: green safe, yellow some trouble or an awkward swing, blue water/OB likely */
+    const ct=clubTxt(rec.c),cl=clubSel||rec.c&&rec.c.club,risk=shotRisk(n,b,X,Y,rec,cl),RC={lo:"#2e9e4f",mid:"#ffc400",hi:"#1f5fd1"}[risk];
+    const qm=/M([-\d.]+) ([-\d.]+)Q([-\d.]+) ([-\d.]+) /.exec(c.d),BR=44,Lp=Math.hypot(X-b[0],Y-b[1])||1,tt=Math.max(.35,Math.min(.9,1-(26+BR+10)*Z/Lp));
+    let bx=X+(b[0]-X)*(1-tt),by=Y+(b[1]-Y)*(1-tt);if(qm){const u=1-tt,a0=[+qm[1],+qm[2]],c0=[+qm[3],+qm[4]];bx=u*u*a0[0]+2*u*tt*c0[0]+tt*tt*X;by=u*u*a0[1]+2*u*tt*c0[1]+tt*tt*Y;}
+    bx=Math.min(VB[0]+VB[2]-(BR+6)*Z,Math.max(VB[0]+(BR+6)*Z,bx));by=Math.min(VB[1]+VB[3]-(BR+30)*Z,Math.max(VB[1]+(BR+6)*Z,by));
+    h+='<g transform="translate('+bx.toFixed(1)+' '+by.toFixed(1)+') scale('+Z.toFixed(3)+')"><circle r="'+BR+'" fill="#fff" stroke="#123a4f" stroke-width="11"/><circle r="'+BR+'" fill="none" stroke="'+RC+'" stroke-width="7"/>'+
+      '<text y="'+(dz?-8:-4)+'" text-anchor="middle" dominant-baseline="central" class="ovt" style="font-size:'+(m0(rec.d).length>3?34:42)+'px" fill="#123a4f">'+m0(rec.d)+'</text>'+
+      '<text y="'+(dz?22:24)+'" text-anchor="middle" dominant-baseline="central" class="ovc" style="font-size:17px" fill="#123a4f">'+(dz?(dz>0?"↑":"↓")+Math.abs(dz)+" m":"m")+'</text></g>';
+    if(ct)h+='<text class="ovc"'+fs(26)+' x="'+Math.min(VB[0]+VB[2]-(6+ct.length*7)*Z,Math.max(VB[0]+(6+ct.length*7)*Z,bx)).toFixed(1)+'" y="'+(by+(BR+20)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+ct+'</text>';}
   const TE=teeOf(n);
   if(teeI>0){   // blue / red: placed from the scorecard, measured from the white tee along the line of play; the white tee stays marked as the reference
     const W=teeOf(n,0),dd=TEES[teeI].m[n-1]-TEES[0].m[n-1],tc=TEES[teeI].fill;
@@ -1758,7 +1772,7 @@ $("qrisSave").addEventListener("click",async()=>{try{const b=await (await fetch(
 $("qrisImg").addEventListener("error",qrisCheck);$("qrisImg").addEventListener("load",qrisCheck);qrisCheck();
 /* ---------- first-time guide (13 Nov 2026): 5 steps on the play screen, once; again from the menu ---------- */
 const GUIDE=[
- [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Kotak putih = jarak ke target. Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM."],
+ [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Lingkaran di garis bola = jarak ke target; tepinya hijau aman, kuning hati-hati, biru berisiko (air/OB atau stik kurang jauh). Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM."],
  [".dial","Setelah memukul, pilih hasilnya","Status melingkar di sekitar bola: DRAW kiri, FADE kanan, TOPPING atas, GROUNDED bawah, OB/AIR/PENALTI di sudut. Lurus? Langsung ketuk bola. Pakai stik lain? Ketuk nama stik."],
  [".recbtn","Lalu tap bola untuk mencatat","Bola di peta pindah ke titik rencana. Kalau bola aslinya di tempat lain, tap peta di posisi bola sebenarnya. Salah catat? Tekan Mulligan di atas peta."],
  [".map","Di green: pilih jumlah putt","Begitu bola di green, pilih 1, 2, 3 atau 4+ putt. Skor hole tersimpan, lalu lanjut ke hole berikutnya."],
