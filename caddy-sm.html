@@ -819,7 +819,7 @@ const C={id:EXT.id,name:EXT.name,tee:"Tee Putih",adj:0,dem:!!EXT.dem,auto:!!EXT.
 let teeI=0;try{teeI=Math.max(0,TEES.findIndex(t=>t.id===localStorage.getItem("caddy-tee-v1")));}catch(e){}
 const H18=C.holes,G=C.geo,CELL=10;
 /* round goal: break 100, 90 or 80 (GOAL = highest score that still breaks it), chosen on the status row */
-const BREAKS=[100,90,80];let BRK=90;try{const v=+localStorage.getItem("caddy-break-v1");if(BREAKS.includes(v))BRK=v;}catch(e){}
+const BREAKS=[100,90];   /* Break 80 removed (5 Dec 2026): out of the target market; a saved 80 falls back to 90 */let BRK=90;try{const v=+localStorage.getItem("caddy-break-v1");if(BREAKS.includes(v))BRK=v;}catch(e){}
 let GOAL=BRK-1;
 /* e.g. break 90 (89 = par 72 + 17): bogey on SI 1-17, par on SI 18; break 80: bogey on SI 1-7, par elsewhere; break 100: double on SI 1-9, bogey elsewhere */
 function holeTarget(i){const par=H18.reduce((a,h)=>a+h[0],0),over=GOAL-par,base=Math.floor(over/18),extra=over-base*18;return H18[i][0]+base+(H18[i][1]<=extra?1:0);}

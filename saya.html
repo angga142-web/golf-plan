@@ -130,11 +130,11 @@ $("clubs").addEventListener("click",ev=>{const b=ev.target.closest("[data-f]");i
 /* ---------- play settings (same keys Caddy reads: caddy-break-v1, caddy-tee-v1, caddy-holes-v1, caddy-unit-v1, caddy-sound-v1) ---------- */
 const TEEC=[["putih","Putih","#ffffff"],["biru","Biru","#1f5fd1"],["merah","Merah","#d2142d"],["emas","Emas","#d4a017"],["hitam","Hitam","#111111"]];
 const SETS=[
-  {k:"caddy-break-v1",t:"Target main",d:"90",o:[["100","Break 100"],["90","Break 90"],["80","Break 80"]]},
+  {k:"caddy-break-v1",t:"Target main",d:"90",o:[["100","Break 100"],["90","Break 90"]]},
   {k:"caddy-tee-v1",t:"Tee off dari (kalau lapangan tidak punya warna ini, Caddy pakai Putih)",d:"putih",o:TEEC.map(t=>[t[0],t[1],t[2]])},
   {k:"caddy-unit-v1",t:"Satuan jarak",d:"m",o:[["m","Meter"],["yd","Yard"]]},
   {k:"caddy-sound-v1",t:"Suara",d:"on",o:[["on","Nyala"],["off","Mati"]]}];
-function sets(){$("sets").innerHTML=SETS.map((g,gi)=>{const v=ls.get(g.k)||g.d;
+function sets(){$("sets").innerHTML=SETS.map((g,gi)=>{let v=ls.get(g.k)||g.d;if(!g.o.some(o=>o[0]===v))v=g.d;   // a saved value no longer offered (Break 80, removed 5 Dec 2026) shows as the default
   return '<div class="set"><span>'+esc(g.t)+'</span><div class="seg" role="group" aria-label="'+esc(g.t)+'">'+g.o.map(o=>'<button type="button" data-g="'+gi+'" data-v="'+o[0]+'" aria-pressed="'+(o[0]===v)+'">'+(o[2]?'<i class="dot" style="background:'+o[2]+'"></i>':'')+esc(o[1])+'</button>').join("")+'</div></div>';}).join("");}
 $("sets").addEventListener("click",ev=>{const b=ev.target.closest("[data-g]");if(!b)return;const g=SETS[+b.dataset.g];ls.set(g.k,b.dataset.v);sets();if(g.k==="caddy-unit-v1")location.reload();});
 
