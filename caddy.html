@@ -292,7 +292,6 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .teeopt button{border:2px solid var(--ink);border-radius:10px;background:#fff;padding:4px 6px;font-family:var(--f-num);font-weight:800;font-size:18px;line-height:1.05;text-transform:uppercase;letter-spacing:.03em}
 .teeopt small{display:block;font-family:var(--f-body);font-weight:600;font-size:12px;text-transform:none;letter-spacing:0;white-space:nowrap}
 .teeopt button[aria-pressed="true"]{background:var(--ink);color:var(--gold)}
-.teeopt.t3{grid-template-columns:repeat(3,1fr)}
 /* mini game putting */
 #pgSvg{width:100%;border-radius:12px;border:2px solid var(--ink);background:linear-gradient(#cfe9ff,#eef7ff)}
 .pgctl{display:flex;flex-direction:column;gap:8px}.pgctl label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-weight:600;font-size:14px}
@@ -532,7 +531,6 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
 .teeopt{margin:2px 0}
 .teeopt button{display:flex;align-items:baseline;justify-content:center;gap:6px;min-height:34px;padding:2px 6px;font-size:16px;white-space:nowrap;overflow:hidden}
 .teeopt small{display:inline;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
-.teeopt.t3 button{flex-direction:column;align-items:center;gap:0}.teeopt.t3 small{max-width:100%;font-size:11px}
 .dial{height:128px}
 .dial::before{width:100px;height:100px;margin:-50px 0 0 -50px}
 .dial .recbtn{width:54px;height:54px;margin:-27px 0 0 -27px}
@@ -1906,14 +1904,14 @@ function render(){bubbleHTML="";resHTML="";catTip="";
        (the longest club that still lands safely, same search as the Break 80 drive). Shown only when Agresif is a longer club. */
     let teeOpt="";
     if(!h.log.length&&hd[0]>=4&&rec.c&&rec.kind!=="putt"&&dm(g,b[0],b[1],teeOf(n)[0],teeOf(n)[1])<15){
-      const D0=dm(g,b[0],b[1],g.pin[0],g.pin[1]),Rf=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}),dr=driveB80(n,b,pat.bench,Rf),opts=[["Safe",rec,0]];
-      if(dr&&carryOf(dr.c.club)>carryOf(rec.c.club))opts.push(["Agresif",aimGap(n,b,playsLike(n,b,onSafeSide(n,b,dr),pat.bench)),1]);
-      /* 3W (5 Dec 2026): a third choice, only when a full 3 wood lands clear (same search as Agresif) and its miss oval is low risk (green badge) */
-      if(rec.c.club!=="WOOD"&&bag().some(c=>c[0]==="WOOD")&&!(pat.bench&&pat.bench.has("WOOD"))&&!opts.some(o=>o[1].c&&o[1].c.club==="WOOD")){
-        const w=driveB80(n,b,new Set(bag().filter(c=>carryOf(c[0])>carryOf("WOOD")).map(c=>c[0])),Rf);
-        if(w&&w.c.club==="WOOD"){const w3=aimGap(n,b,playsLike(n,b,onSafeSide(n,b,w),pat.bench));if(w3.c&&w3.c.club==="WOOD"&&shotRisk(n,b,w3.T[0],w3.T[1],w3,"WOOD")==="lo")opts.push(["3W",w3,2]);}}
-      if(opts.length>1){const sel=opts.find(o=>o[2]===(+h.agr||0))||opts[0];rec=sel[1];
-        teeOpt='<div class="teeopt'+(opts.length>2?' t3':'')+'" role="group" aria-label="Pilih stik tee off">'+opts.map(([t,r,v])=>'<button type="button" data-act="teeopt" data-v="'+v+'" aria-pressed="'+(sel[2]===v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}
+      const D0=dm(g,b[0],b[1],g.pin[0],g.pin[1]),dr=driveB80(n,b,pat.bench,(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
+      if(dr&&carryOf(dr.c.club)>carryOf(rec.c.club)){let agr=aimGap(n,b,playsLike(n,b,onSafeSide(n,b,dr),pat.bench));const sf=rec,on=!!h.agr;
+        /* 3W in Agresif (5 Dec 2026): when the Agresif club's miss is not low risk, a full 3 wood that lands clear with a low-risk miss is played instead */
+        if(agr.c&&agr.c.club!=="WOOD"&&carryOf(agr.c.club)>carryOf("WOOD")&&carryOf("WOOD")>carryOf(sf.c.club)&&!(pat.bench&&pat.bench.has("WOOD"))&&shotRisk(n,b,agr.T[0],agr.T[1],agr,agr.c.club)!=="lo"){
+          const w=driveB80(n,b,new Set(bag().filter(c=>carryOf(c[0])>carryOf("WOOD")).map(c=>c[0])),(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
+          if(w&&w.c.club==="WOOD"){const w3=aimGap(n,b,playsLike(n,b,onSafeSide(n,b,w),pat.bench));if(w3.c&&w3.c.club==="WOOD"&&shotRisk(n,b,w3.T[0],w3.T[1],w3,"WOOD")==="lo")agr=w3;}}
+        if(on)rec=agr;
+        teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",sf,0],["Agresif",agr,1]].map(([t,r,v])=>'<button type="button" data-act="teeopt" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}
     const putt=rec.kind==="putt",est=putt?2:rec.D<=50?3:3+Math.ceil(Math.max(0,rec.D-150)/150),ht=holeTarget(cur),tg=Math.max(ht,s+est),over=tg-ht;   // over: strokes beyond this hole's planned target
     catTip=putt?"":rec.short&&rec.kind==="green"&&TIPS[rec.chip]?"<b>Tips chipping</b>"+TIPS[rec.chip]:recover&&TIPS[last.r]?"<b>Tips recovery</b>"+TIPS[last.r]:"";
     const fb=putt?null:frontBack(n,b);
