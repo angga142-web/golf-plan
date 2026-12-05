@@ -1128,14 +1128,17 @@ function advise(n,b,recover,skip,maxc){
       reach=wetAhead?Math.max(0,...SAFE3.map(nm=>(carryOf(nm)-C.adj)*MAXP)):Math.max(0,...cl.filter(([,c])=>c<=FM).map(([,c])=>(c-C.adj)*MAXP));
     for(let i=0;i+1<rt.length;i++){const A=rt[i],B=rt[i+1],L=dm(g,A[0],A[1],B[0],B[1]),ux=(B[0]-A[0])/(L*g.scale||1),uy=(B[1]-A[1])/(L*g.scale||1);
       for(let m=0;m<=L;m+=4)for(const o of [0,-8,8,-16,16]){const x=A[0]+(B[0]-A[0])*m/(L||1)-uy*o*g.scale,y=A[1]+(B[1]-A[1])*m/(L||1)+ux*o*g.scale;cands.push([x,y,Math.abs(o)]);}}
-    for(let r=40;r<=ZONE;r+=6)for(let a=-50;a<=50;a+=10){const a0=Math.atan2(b[1]-P[1],b[0]-P[0])+a*Math.PI/180;cands.push([P[0]+Math.cos(a0)*r*g.scale,P[1]+Math.sin(a0)*r*g.scale,Math.abs(a)/5]);}
+    /* Easy Zone 10-90 m (6 Dec 2026): a layup may land anywhere 10-90 m from the pin, as close as is safe. A spot that leaves a full
+       swing into the green (80-95%, clear line) comes first; a spot that leaves only a chip or half pitch is the fallback. */
+    for(let r=10;r<=ZONE;r+=4)for(let a=-50;a<=50;a+=10){const a0=Math.atan2(b[1]-P[1],b[0]-P[0])+a*Math.PI/180;cands.push([P[0]+Math.cos(a0)*r*g.scale,P[1]+Math.sin(a0)*r*g.scale,Math.abs(a)/5]);}
     let best=null;const zoneNow=left<=1;
     for(const pass of [0,1])if(!best&&(pass===0||wetAhead))for(const [x,y,off] of cands){const T=[x,y];if(y<g.top||y>g.bot||onGreen(n,T))continue;const r=dm(g,x,y,P[0],P[1]),dl=dm(g,b[0],b[1],x,y);if(dl<40||r>=D-15)continue;
-      if(pass===0&&(zoneNow?r>ZONE||r<35:r-ZONE>(left-1)*reach))continue;   // must reach the zone now, or stay in reach of it (pass 1: water, regulation lost, just safe and as far as it goes)
+      if(pass===0&&(zoneNow?r>ZONE||r<10:r-ZONE>(left-1)*reach))continue;   // must reach the zone now, or stay in reach of it (pass 1: water, regulation lost, just safe and as far as it goes)
       const wet=SAFE3.length&&wetLine(b,T),c=wet?pick(dl,FM,new Set([...(skip||[]),...S3SKIP])):pick(dl,FM,skip);
       if(!c||!landOK(g,T)||fwAt(n,x,y)===false&&off>8||!shotClear(g,b,T,c.e)||treeBlock(g,b,T)||!missOK(g,b,T))continue;
-      if(zoneNow&&r<=ZONE){const wc=clubPick(dm(g,x,y,GT0[0],GT0[1]),1e9,new Set(["DRIVER"]))||clubPick(dm(g,x,y,GT0[0],GT0[1]),1e9,new Set(["DRIVER"]),2);if(!wc||!shotClear(g,T,GT0,wc.e)||treeBlock(g,T,GT0))continue;}   // a clear shot into the green from there
-      const sc=(zoneNow&&pass===0?Math.abs(r-75):r)+off*.6+(c.pw<80?(80-c.pw)*.4:0)+(wet?SAFE3.indexOf(c.club)*4:0);   // in the zone: a full wedge left; still far: as far as is safe; over water: PW, then 9 iron, then 8 iron
+      let half=false;
+      if(r<=ZONE){if(treeBlock(g,T,GT0))continue;const wc=clubPick(dm(g,x,y,GT0[0],GT0[1]),1e9,new Set(["DRIVER"]))||clubPick(dm(g,x,y,GT0[0],GT0[1]),1e9,new Set(["DRIVER"]),2);half=!wc||!shotClear(g,T,GT0,wc.e);}   // a clear full swing into the green from there, else a chip or half pitch
+      const sc=(half?ZONE+r/100:r)+off*.6+(c.pw<80?(80-c.pw)*.4:0)+(wet?SAFE3.indexOf(c.club)*4:0);   // as close as is safe: a zone spot with a full swing left, then one with a half swing, then outside the zone; over water: PW, then 9 iron, then 8 iron
       if(!best||sc<best.sc)best={sc,T,dl,c,r};}
     return best?R("layup",best.T,best.dl,best.c,{left:best.r,ez:1}):null;};
   if(onGreen(n,b))return R("putt",P,D,null);
