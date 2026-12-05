@@ -102,6 +102,16 @@ main{padding:4px 16px 6px;gap:10px;flex:1;align-content:start;grid-template-colu
 .beta{font-size:9px;padding:1px 5px;vertical-align:3px;margin-left:4px}
 footer{padding:0 16px calc(6px + env(safe-area-inset-bottom,0px));font-size:12px}
 .credit{padding:4px;line-height:1.3}
+/* Caddy first (5 Dec 2026): one big "Main Sekarang!" card on top, the other pages as smaller tiles below */
+.cat.hot{grid-column:1/-1;grid-template-columns:68px 1fr 44px;grid-template-rows:auto;gap:12px;padding:16px 14px;color:#fff}
+.cat.hot::before{background:var(--sea);box-shadow:inset 0 0 0 1.5px rgba(18,58,79,.35),0 12px 24px -10px rgba(11,94,138,.6)}
+.cat.hot .ico{width:68px;height:68px;grid-row:auto}.cat.hot .ico img{width:60px;height:60px}
+.cat.hot>span:nth-child(2){display:block}
+.cat.hot h2{font-size:36px;line-height:1;color:var(--lime)}
+.cat.hot p{font-size:14px;line-height:1.3;margin-top:4px;color:#e4f3f6;font-weight:600}
+.cat.hot .go{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--lime);color:var(--ink);font-size:30px;line-height:1}
+.cat.c6{grid-column:1/-1}.ez::before{background:#f3f9d6;box-shadow:inset 0 0 0 1.5px #c9df7a}.ez h2{color:var(--sea)}
+@media (max-width:380px){.cat.hot{grid-template-columns:52px 1fr 38px;gap:10px;padding:12px}.cat.hot .ico{width:52px;height:52px}.cat.hot .ico img{width:48px;height:48px}.cat.hot h2{font-size:27px}.cat.hot p{font-size:13px}.cat.hot .go{width:38px;height:38px;font-size:26px}}
 @media (max-height:680px){.hero img{width:46px;height:46px}.hero h1{font-size:36px}.hero p{font-size:13.5px}main{gap:8px}.cat{padding:8px 8px 8px 6px}.ez{padding:8px 12px}.ez h2{font-size:21px;margin-bottom:4px}}
 </style>
 </head>
@@ -117,16 +127,16 @@ footer{padding:0 16px calc(6px + env(safe-area-inset-bottom,0px));font-size:12px
   <p>Main golf dengan sistem Easy Zone. Turunin skor dengan swing yang kamu punya sekarang.</p>
 </header>
 <main>
+  <a class="cat c1 hot" href="caddy.html">
+    <span class="ico"><img src="cat-caddy.webp" alt=""></span>
+    <span><h2>Main Sekarang!</h2><p>Caddy kasih stik &amp; arah paling aman ke Easy Zone.</p></span>
+    <span class="go" aria-hidden="true">›</span>
+  </a>
   <section class="ez" aria-labelledby="ezT"><h2 id="ezT">Cara main Easy Zone</h2>
     <ol>
       <li class="one"><span><strong>Masuk Easy Zone:</strong> ≤90 m dari bendera dalam 1 pukulan (par 3), 2 (par 4), 3 (par 5).</span></li>
     </ol>
     <p>Satu target tiap hole: masuk Easy Zone, lalu chip dan putt.</p></section>
-  <a class="cat c1" href="caddy.html">
-    <span class="ico"><img src="cat-caddy.webp" alt=""></span>
-    <span><h2>Caddy</h2><p>Stik &amp; arah paling aman ke Easy Zone.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
   <a class="cat c2" href="shortgame.html">
     <span class="ico" aria-hidden="true">?</span>
     <span><h2>Quiz</h2><p>Latihan beres ≤3 swing.</p></span>
