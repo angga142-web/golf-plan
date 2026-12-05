@@ -796,7 +796,7 @@ const H18=C.holes,G=C.geo,CELL=10;
 const BREAKS=[100,90];   // Break 80 removed (5 Dec 2026): out of the target market (high handicaps chasing 100 and 90); a saved 80 falls back to 90
 let BRK=90;try{const v=+localStorage.getItem("caddy-break-v1");if(BREAKS.includes(v))BRK=v;}catch(e){}
 let GOAL=BRK-1;
-/* e.g. break 90 (89 = par 72 + 17): bogey on SI 1-17, par on SI 18; break 80: bogey on SI 1-7, par elsewhere; break 100: double on SI 1-9, bogey elsewhere */
+/* e.g. break 90 (89 = par 72 + 17): bogey on SI 1-17, par on SI 18; break 100: double on SI 1-9, bogey elsewhere */
 function holeTarget(i){const par=H18.reduce((a,h)=>a+h[0],0),over=GOAL-par,base=Math.floor(over/18),extra=over-base*18;return H18[i][0]+base+(H18[i][1]<=extra?1:0);}
 const KEY="caddy-"+C.id+"-v1",CKEY="caddy-clubs-v1";
 const $=id=>document.getElementById(id);
@@ -942,12 +942,12 @@ function pattern(){let L=0,R=0;const by={};
 const MAXP=.95;
 const WEDGE=/^(PW|GW|SW|LW)$/,MINPW=.8;   // rule (11 Nov 2026): at least 80% swing, only wedges go lower
 /* tee (11 Nov 2026): a tee shot cannot be held back, it is always a 90-100% swing, wedges included */
-/* rule (12 Nov 2026): for break 90/100 a wedge into the green is a full swing (85-95%); the in-between short pitch is for break 80 only */
+/* rule (12 Nov 2026): for break 90/100 a wedge into the green is a full swing (85-95%); the in-between short pitch only when nothing else fits (wedgeRelax) */
 const WFULL=.8,wedgeFull=()=>bag().filter(([nm])=>WEDGE.test(nm)).map(([nm,c])=>[(c-C.adj)*WFULL,(c-C.adj)*MAXP]);   // full-wedge distance windows
 /* favourites (12 Nov 2026): up to three starred clubs; when one of them fits the shot it is chosen over the default pick */
 let FAV=[];try{const v=JSON.parse(localStorage.getItem("caddy-fav-v1")||"[]");if(Array.isArray(v))FAV=v.slice(0,3);}catch(e){}
 function clubPick(d,maxCarry,skip,tee){const hi=tee?1:MAXP;let best=null,fav=null;
-  for(const[nm,c] of bag()){if(c>maxCarry||(skip&&skip.has(nm)))continue;const e=c-C.adj,w=WEDGE.test(nm),part=BRK===80||wedgeRelax,lo=tee===true?.9:w&&!part?WFULL:MINPW;   // tee 2: tee rules relaxed, still up to a full 100% strike
+  for(const[nm,c] of bag()){if(c>maxCarry||(skip&&skip.has(nm)))continue;const e=c-C.adj,w=WEDGE.test(nm),part=wedgeRelax,lo=tee===true?.9:w&&!part?WFULL:MINPW;   // tee 2: tee rules relaxed, still up to a full 100% strike
     if(e*hi>=d&&(d>=e*lo||tee!==true&&w&&part)){best={club:nm,e,pw:Math.round(d/e*100)};if(FAV.includes(nm))fav=best;}}return fav||best;}
 function shotClear(g,a,T,e){const L=dm(g,a[0],a[1],T[0],T[1]);let w=0;
   for(let i=1;i<=60;i++){const t=i/60;if(codeAt(g,a[0]+(T[0]-a[0])*t,a[1]+(T[1]-a[1])*t)===2)w=t*L;}
@@ -1016,9 +1016,9 @@ function onSafeSide(n,b,res){if(!res||!res.T||fwAt(n,res.T[0],res.T[1])===null||
 /* point at a given distance (px) along a polyline, or null if the line is shorter */
 function along(pts,dist){for(let i=0;i+1<pts.length;i++){const a=pts[i],c=pts[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);
   if(dist<=L){const t=dist/L;return[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t];}dist-=L;}return null;}
-/* Break 80 tee shot on a par 4/5: the longest club whose landing on the hole's route is clear (sand, water, carry rule)
+/* Longest safe tee shot on a par 4/5 (the Agresif tee option): the longest club whose landing on the hole's route is clear (sand, water, carry rule)
    and, on a par 4, still leaves an approach the bag can reach */
-function driveB80(n,b,skip,R){const g=G[n],P=g.pin,par=H18[n-1][0],rt=[b,...g.land.filter(q=>dm(g,b[0],b[1],q[0],q[1])>20),P];
+function driveLong(n,b,skip,R){const g=G[n],P=g.pin,par=H18[n-1][0],rt=[b,...g.land.filter(q=>dm(g,b[0],b[1],q[0],q[1])>20),P];
   for(const[nm,cr] of bag()){if(skip&&skip.has(nm))continue;const e=cr-C.adj,L=e,T=along(rt,L*g.scale);if(!T)continue;   // tee shot: full swing
     const r=dm(g,T[0],T[1],P[0],P[1]);if(r<30||!landOK(g,T)||!shotClear(g,b,T,e))continue;
     if(par===4&&r>50&&!clubPick(r,1e9,skip))continue;
@@ -1055,7 +1055,7 @@ const TEEPLAN={};
 function teeCarry(g,a,T,e,mode){const L=dm(g,a[0],a[1],T[0],T[1]);let w=0;
   for(let i=1;i<=60;i++){const t=i/60;if(codeAt(g,a[0]+(T[0]-a[0])*t,a[1]+(T[1]-a[1])*t)===2)w=t*L;}
   return w===0||(mode==="between"?e>=w+5:.85*e>=w+10);}
-const directRange=()=>(capOf(BRK===100?"9 IRON":BRK===90?"8 IRON":"7 IRON")-C.adj)*MAXP;   // rule (13 Nov 2026): within this the green may be played straight at
+const directRange=()=>(capOf(BRK===100?"9 IRON":"8 IRON")-C.adj)*MAXP;   // rule (13 Nov 2026): within this the green may be played straight at
 /* rule (6 Dec 2026): Break 90 may go at the green with up to the 8 iron on every hole (and hit the driver off the tee), and with the
    7 iron when it is super safe: the whole miss oval (1.5x) around the green centre is clear of sand, water and the edge of the map */
 function super7(n,b,GT,D){const g=G[n],o=missOval(b,GT,D,"fairway"),a=o.deg*Math.PI/180;
@@ -1068,7 +1068,7 @@ function treeGap(n,T,mx){const f=FW[n],mp=C.maps[n-1],g=G[n];if(C.auto||!f||type
   for(let r=0;r<mx;r++)for(let a=0;a<360;a+=r<3?45:12){const px=Math.round((T[0]+Math.cos(a*Math.PI/180)*r*g.scale-mp.x)*2),py=Math.round((T[1]+Math.sin(a*Math.PI/180)*r*g.scale-g.top)*2);
     if(px<0||py<0||px>=f.w||py>=f.h)continue;const k=(py*f.w+px)*4;if(f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70)return r;}
   return mx;}
-function planTeeSim(n,b,skip,ST,R,plan,extra,free,relax){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]),SAFEH=BRK===80?H18[n-1][1]<=5:H18[n-1][1]<=8;
+function planTeeSim(n,b,skip,ST,R,plan,extra,free,relax){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]),SAFEH=H18[n-1][1]<=8;
   const key=[n,BRK,teeI,shape,FAV.join(),bag().map(c=>c[1]).join(),typeof FW[n],terrain?1:0,[...skip].join(),JSON.stringify(extra||{}),free?1:0,treeOff?1:0,teeTree?1:0,relax||""].join("|");if(key in TEEPLAN)return TEEPLAN[key];
   const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];let best=null;
   for(const[nm,cr] of bag()){const xp=extra&&extra[nm];if(skip.has(nm)&&xp==null)continue;const e=cr-C.adj;   // extra: a club allowed only when needed, with a small cost
@@ -1098,9 +1098,9 @@ function planTeeSim(n,b,skip,ST,R,plan,extra,free,relax){const g=G[n],P=g.pin,D=
   return TEEPLAN[key]=best?Object.assign(R("tee",best.T,best.L,best.c,plan),{k:best.k,viol:best.viol}):null;}
 /* shortest tee shot on hole n that still reaches the green within this break's budget for the hole (target minus 2 putts) (13 Nov 2026):
    it measures what the break needs, not what the plan happens to pick, so a shorter tee (red) does not "need" more than white */
-function teeNeed(n){const g=G[n],b=teeOf(n),P=g.pin,ST=STRAT[BRK]||STRAT[90],B80=BRK===80,attack=B80||H18[n-1][1]>=ST.attackSI;
+function teeNeed(n){const g=G[n],b=teeOf(n),P=g.pin,ST=STRAT[BRK]||STRAT[90],attack=H18[n-1][1]>=ST.attackSI;
   const D=dm(g,b[0],b[1],P[0],P[1]),plan={plan:g.land.length?1:0},R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});   // same as advise(), so cached plans stay identical
-  const base=B80?[]:(attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[],sw=BRK===100&&H18[n-1][0]===5?["WOOD 2","WOOD"].find(nm=>carryOf(nm)>0):null;
+  const base=(attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[],sw=BRK===100&&H18[n-1][0]===5?["WOOD 2","WOOD"].find(nm=>carryOf(nm)>0):null;
   const run=mx=>{const ex=sw&&carryOf(sw)<=mx?{[sw]:1.5}:null;return planTeeSim(n,b,new Set([...base,...bag().filter(([,c])=>c>mx).map(([nm])=>nm)]),ST,R,plan,ex,true);};
   const cs=bag().filter(([nm])=>!base.includes(nm)||nm===sw).map(c=>c[1]).reverse(),tgt=holeTarget(n-1)-2;   // allowed tee clubs, shortest first
   if(!cs.length)return null;const top=run(cs[cs.length-1]);if(!top)return null;if(top.k>tgt+.01)return cs[cs.length-1]-C.adj;   // even the longest allowed tee misses the budget: it needs at least that club
@@ -1112,17 +1112,15 @@ let teeRuleOff=false,wedgeRelax=false,ezAhead=0;const WETC={};   // ezAhead: pla
    100: nothing longer than a 5 iron off the tee (no driver, woods or 4 iron), nothing longer than a 7 iron into a green, layups with a 5 iron at most, never attack.
    90:  no 3 wood off the tee (driver allowed since 6 Dec 2026; Wood 2 / hybrid allowed), into the green up to a 6 iron (8 iron when the front is guarded),
         layups up to the Wood 2; SI 16-18 may attack: 3 wood off the tee and up to a 4 iron into the green.
-   80:  every hole goes for the green in regulation (driver, woods into greens), see driveB80. */
+   (Break 80 was removed on 5 Dec 2026: out of the target market.) */
 const STRAT={100:{teeSkip:["DRIVER","WOOD","WOOD 2","4 IRON"],appClear:"7 IRON",appGuard:"7 IRON",layMax:"5 IRON",attackSI:99},
   90:{teeSkip:["WOOD"],teeSkipAttack:[],appClear:"6 IRON",appGuard:"8 IRON",appAttack:"4 IRON",layMax:"WOOD 2",attackSI:16}};
 /* carry of a named club; when the player does not carry it, the next shorter club they do carry */
 function capOf(nm){const i=clubs.findIndex(c=>c[0]===nm);for(let k=Math.max(0,i);k<clubs.length;k++)if(clubs[k][1]>0)return clubs[k][1];return 0;}
 function advise(n,b,recover,skip,maxc){
-  /* Break 80 (11 Nov 2026): every hole aims to be on in regulation (par 3: 1, par 4: 2, par 5: 3); after a miss it still plays for par,
-     leaving a short up-and-down instead of the long safe layup. Break 90/100 keep the safe bogey strategy. */
-  const B80=BRK===80,ST=STRAT[BRK]||STRAT[90],par=H18[n-1][0];
-  const g=G[n],P=g.pin,si=H18[n-1][1],attack=B80||si>=ST.attackSI&&!recover,D=dm(g,b[0],b[1],P[0],P[1]);
-  const lim=Math.min(recover&&!B80?(carryOf("7 IRON")||140):1e9,maxc||1e9),FM=Math.min(B80?1e9:capOf(ST.layMax),lim);
+  const ST=STRAT[BRK]||STRAT[90],par=H18[n-1][0];
+  const g=G[n],P=g.pin,si=H18[n-1][1],attack=si>=ST.attackSI&&!recover,D=dm(g,b[0],b[1],P[0],P[1]);
+  const lim=Math.min(recover?(carryOf("7 IRON")||140):1e9,maxc||1e9),FM=Math.min(capOf(ST.layMax),lim);
   const R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});
   /* water rule (5 Dec 2026, Pangkalan Jati 1: the third shot flew a 5 wood over the pond): a layup with water within 15 m of its line or
      30 m of where it lands is played super safe, with PW, 9 iron or 8 iron only, in that order. When water lies along the rest of the hole,
@@ -1151,10 +1149,10 @@ function advise(n,b,recover,skip,maxc){
     return best?R("layup",best.T,best.dl,best.c,{left:best.r,ez:1}):null;};
   if(onGreen(n,b))return R("putt",P,D,null);
   const TE=teeOf(n),atTee=dm(g,b[0],b[1],TE[0],TE[1])<15,pick=(d,cap,sk)=>clubPick(d,cap,sk,atTee?(teeRuleOff?2:true):false);
-  const tsk3=B80?[]:(attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[],far3=par===3&&!bag().some(([nm,c])=>!tsk3.includes(nm)&&c-C.adj>=D*.98);   // clubs this break allows off the tee
-  /* RULE (13 Nov 2026): hard holes play super safe (Break 90/100: SI 1-8, Break 80: SI 1-5). No full shot goes at the green:
+  const tsk3=(attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[],far3=par===3&&!bag().some(([nm,c])=>!tsk3.includes(nm)&&c-C.adj>=D*.98);   // clubs this break allows off the tee
+  /* RULE (13 Nov 2026): hard holes play super safe (SI 1-8). No full shot goes at the green:
      the full shots end on a chip spot just short of the green, then 1 chip and 1 putt for bogey. */
-  const safe=BRK===80?si<=5:si<=8;
+  const safe=si<=8;
   const chipSpot=(cap,sk)=>{const fb=frontBack(n,b),fe=fb?Math.max(0,D-fb.f):8,a0=Math.atan2(b[1]-P[1],b[0]-P[0]);let best=null;
     for(let left=Math.ceil(fe+4);left<=60;left+=2)for(const ang of [0,-6,6,-12,12,-18,18,-27,27,-36,36,-45,45]){const t=a0+ang*Math.PI/180,T=[P[0]+Math.cos(t)*left*g.scale,P[1]+Math.sin(t)*left*g.scale];
       if(onGreen(n,T)||!landOK(g,T,10))continue;const da=dm(g,b[0],b[1],T[0],T[1]);if(da<30||!atTee&&!missOK(g,b,T))continue;const c=pick(da,cap,sk);if(!c||!shotClear(g,b,T,c.e))continue;
@@ -1169,8 +1167,7 @@ function advise(n,b,recover,skip,maxc){
     return best?R("layup",best.T,best.dl,best.c,{left:dm(g,best.T[0],best.T[1],P[0],P[1]),pre:1}):null;};
   const p3green=BRK===90&&atTee&&par===3&&(()=>{const GT0=GC[n]||P,d0=dm(g,b[0],b[1],GT0[0],GT0[1]);return d0<=directRange()||greenRange90(n,b,GT0,d0);})();   // Break 90: a par 3 in 8 iron reach (7 iron when super safe) goes at the green, hard hole or not
   if(safe&&atTee&&par===3&&!p3green){const cs=chipSpot(1e9,new Set([...(skip||[]),...tsk3]));if(cs)return cs;}   // par 3: the tee shot stops short of the green too
-  if(atTee&&!(B80&&par===3)){   // Break 80 par 3: straight at the green below
-    if(B80&&!safe){const dr=driveB80(n,b,skip,R);if(dr&&(par===3||carryOf(dr.c.club)>=((bag()[3]||bag()[bag().length-1])[1])))return onSafeSide(n,b,dr);}
+  if(atTee){
     const T=g.land.find(q=>dm(g,b[0],b[1],q[0],q[1])>=90)||(g.land.length?g.land[g.land.length-1]:P),d=dm(g,b[0],b[1],T[0],T[1]),   // a forward tee skips plan spots closer than 90 m
       plan={plan:g.land.length?1:0},tsk=new Set([...(skip||[]),...(attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)]),cap=1e9;
     if(par===3&&(T!==P||far3)&&!teeRuleOff){const p3=preTrap(tsk);if(p3)return p3;}   // par 3 not at the green: just before the trap, 35 m or less left
@@ -1201,7 +1198,7 @@ function advise(n,b,recover,skip,maxc){
     return onSafeSide(n,b,R("tee",T2,e*t,{club:tp[0],e,pw:100},plan));}}
   skip=new Set([...(skip||[]),"DRIVER"]);   // off the tee there is no driver
   const GT=GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]);
-  const SHORT=B80?50:Math.max(50,...wedgeFull().map(w=>w[0]).concat([0]).filter(x=>x>0).slice(-1));   // shortest full wedge (bag is sorted long to short)
+  const SHORT=Math.max(50,...wedgeFull().map(w=>w[0]).concat([0]).filter(x=>x>0).slice(-1));   // shortest full wedge (bag is sorted long to short)
   if(D<=SHORT){const sand=codeAt(g,b[0],b[1])===1,fb=frontBack(n,b),clear=frontClear(g,b,P,D),edge=fb?fb.f:0;
     // chip & run when the way in is clear and the ball is near the green: 7 iron when there is a lot of green to roll on, else 8 iron
     /* rule (15 Nov 2026, Pangkalan Jati 6): lob only when sand or water is on the line itself; a bunker beside the line is a pitch */
@@ -1209,7 +1206,7 @@ function advise(n,b,recover,skip,maxc){
     const chip=sand?"sand":onLine?"lob":clear&&D<=30&&edge<=10?"run":"pitch";
     const club=chip==="sand"?"KELUAR BUNKER":chip==="lob"?"SW":chip==="run"?(D-edge>=15?"7 IRON":"8 IRON"):"PITCH";
     return R("green",GT,DC,{club},{short:1,chip,edge});}
-  const front=frontClear(g,b,P,D);let cap=Math.min(lim,B80?1e9:capOf(attack&&ST.appAttack?ST.appAttack:front?ST.appClear:ST.appGuard));
+  const front=frontClear(g,b,P,D);let cap=Math.min(lim,capOf(attack&&ST.appAttack?ST.appAttack:front?ST.appClear:ST.appGuard));
   /* Rule (11 Nov 2026): bunker or water in front of the green -> lay up short of it and chip to the centre; fly it only on SI 16-18 or when no layup works */
   const fullGap=x=>Math.min(...bag().filter(([nm,c])=>nm!=="DRIVER"&&c<=cap&&!(skip&&skip.has(nm))).map(([nm,c])=>{const e=c-C.adj,lo=e*(WEDGE.test(nm)?WFULL:MINPW),hi=e*MAXP;return x<lo?lo-x:x>hi?x-hi:0;}).concat([999]));   // metres outside the nearest full-swing window
   /* approach club (13 Nov 2026): with sand or water short of the green on the line, take the shortest club whose mishit (85%) still carries it
@@ -1225,10 +1222,10 @@ function advise(n,b,recover,skip,maxc){
       const T=[b[0]+(GT[0]-b[0])*aim/DC,b[1]+(GT[1]-b[1])*aim/DC];return R("green",T,aim,{club:nm,e,pw:Math.round(aim/e*100)},{minClub:c.club});}
     return BRK===90&&carryOf(c.club)<=capOf("8 IRON")?R("green",GT,DC,c):null;};   // no club does both: not straight at the green; rule (6 Dec 2026): Break 90 still goes at it with the 8 iron or less
   const r7=!atTee&&greenRange90(n,b,GT,DC),inRange=DC<=directRange()||r7;
-  let direct=upClub(inRange?Math.min(cap,capOf(r7?"7 IRON":BRK===100?"9 IRON":BRK===90?"8 IRON":"7 IRON")):cap);   // more club only within this break's rules
+  let direct=upClub(inRange?Math.min(cap,capOf(r7?"7 IRON":BRK===100?"9 IRON":"8 IRON")):cap);   // more club only within this break's rules
   /* rule (14 Nov 2026, Pangkalan Jati 4): no bunker or water in front of the green: the shot at the green may go up to the 9 iron,
      even if that is longer than the shot before (a wedge); when trees block the line to the centre, another spot on the green with a clear line */
-  if(!direct&&inRange){const fb=frontBack(n,b);if(fb&&front&&!frontHz(fb)){const cp9=Math.max(Math.min(cap,capOf(BRK===100?"9 IRON":BRK===90?"8 IRON":"7 IRON")),Math.min(capOf("9 IRON"),B80?1e9:capOf(attack&&ST.appAttack?ST.appAttack:ST.appClear)));
+  if(!direct&&inRange){const fb=frontBack(n,b);if(fb&&front&&!frontHz(fb)){const cp9=Math.max(Math.min(cap,capOf(BRK===100?"9 IRON":"8 IRON")),Math.min(capOf("9 IRON"),capOf(attack&&ST.appAttack?ST.appAttack:ST.appClear)));
     if(lim<capOf("9 IRON"))direct=upClub(cp9);
     if(!direct){let best=null;   // the line to the centre crosses trees: another spot on the green, at least 3 m inside it, with a clear line
       for(let r=3;r<=12;r+=3)for(let a=0;a<360;a+=30){const T=[GT[0]+Math.cos(a*Math.PI/180)*r*g.scale,GT[1]+Math.sin(a*Math.PI/180)*r*g.scale];
@@ -1239,13 +1236,12 @@ function advise(n,b,recover,skip,maxc){
   /* rule (14 Nov 2026, every break): when the green itself is not a safe target, the approach may finish 1-5 m off the green
      on a spot clear of sand and water (a mishit too), club by the rules above; then chip on */
   const nearGreen=()=>{const poly=GREEN[n],c=[0,0];poly.forEach(q=>{c[0]+=q[0]/poly.length;c[1]+=q[1]/poly.length;});
-    const a0=Math.atan2(b[1]-c[1],b[0]-c[0]),rc=capOf(BRK===100?"9 IRON":BRK===90?"8 IRON":"7 IRON"),DR=directRange();let best=null;
+    const a0=Math.atan2(b[1]-c[1],b[0]-c[0]),rc=capOf(BRK===100?"9 IRON":"8 IRON"),DR=directRange();let best=null;
     for(const ang of [0,-15,15,-30,30,-45,45,-60,60,-90,90,-120,120,180]){const t=a0+ang*Math.PI/180,ux=Math.cos(t)*g.scale,uy=Math.sin(t)*g.scale;
       let e=0;while(e<80&&inPoly(poly,[c[0]+ux*e,c[1]+uy*e]))e+=.5;   // green edge on this ray
       for(let k=1;k<=5;k++){const T=[c[0]+ux*(e+k),c[1]+uy*(e+k)];if(onGreen(n,T)||!landOK(g,T,10))continue;
         const da=dm(g,b[0],b[1],T[0],T[1]);if(!(da<=DR||!safe&&(front||attack)))continue;   // same as going at the green
         const cl=pick(da,da<=DR?Math.min(cap,rc):cap,skip);if(!cl||!shotClear(g,b,T,cl.e)||!missOK(g,b,T))continue;
-        if(B80&&atTee&&par===3&&carryOf(cl.club)>capOf("5 IRON"))continue;   // Break 80 par 3 tee: past the 5 iron it lays up instead
         let hz=0;for(let m=8;m<da;m+=2){const q=m/da,x=b[0]+(T[0]-b[0])*q,y=b[1]+(T[1]-b[1])*q;if(codeAt(g,x,y)||nearest(g,x,y,1,3))hz=m;}
         if(hz&&.85*da<hz+3)continue;   // a mishit must still carry the trouble
         /* rule (15 Nov 2026, Pangkalan Jati 18): a miss left or right (10% of the shot, at least 6 m) around the spot must stay off sand and water */
@@ -1264,43 +1260,38 @@ function advise(n,b,recover,skip,maxc){
   if(safe){const cs=chipSpot(cap,skip);if(cs)return cs;}
   /* rule (13 Nov 2026): when carrying the bunker/water in front would need a club beyond the rules, lay up short of it,
      30-50 m before the green, and pitch over it */
-  /* Break 80 par 3 tee shot (user, 13 Nov 2026): goes for the green unless reaching it needs a club longer than the 5 iron; then lay up 30-50 m short */
-  const b80long=B80&&atTee&&par===3&&(()=>{const c=pick(DC,1e9,skip);return !c||carryOf(c.club)>capOf("5 IRON");})();
-  if(b80long){const p3=preTrap(skip);if(p3)return p3;}
-  if(!direct&&!(B80&&atTee)||b80long){const fb=frontBack(n,b),hz=frontHz(fb);
-    if((hz||b80long)&&fb&&(b80long||DC<=(Math.min(cap,(bag().find(c=>c[0]!=="DRIVER")||[0,0])[1])-C.adj)*MAXP+20)){const a0=Math.atan2(GT[1]-b[1],GT[0]-b[0]);let best=null;   // an approach (the green about in reach), not a long way out
+  if(!direct){const fb=frontBack(n,b),hz=frontHz(fb);
+    if(hz&&fb&&(DC<=(Math.min(cap,(bag().find(c=>c[0]!=="DRIVER")||[0,0])[1])-C.adj)*MAXP+20)){const a0=Math.atan2(GT[1]-b[1],GT[0]-b[0]);let best=null;   // an approach (the green about in reach), not a long way out
       for(let gap=30;gap<=50;gap+=4)for(const ang of [0,-5,5,-10,10,-15,15]){const dl=fb.f-gap;if(dl<40)continue;const t=a0+ang*Math.PI/180,T=[b[0]+Math.cos(t)*dl*g.scale,b[1]+Math.sin(t)*dl*g.scale];
         if(!landOK(g,T)||!missOK(g,b,T))continue;{const dp=dm(g,T[0],T[1],GT[0],GT[1]),cp2=clubPick(dp,1e9,new Set(["DRIVER"]))||clubPick(dp,1e9,new Set(["DRIVER"]),2);if(!shotClear(g,T,GT,cp2?cp2.e:dp/.9))continue;}   /* the pitch over from there must be clear (water: 75% rule) */const c=pick(dl,Math.min(cap,FM),skip);if(!c||!shotClear(g,b,T,c.e))continue;
         const sc=Math.abs(gap-38)*.5+Math.abs(ang)*.6;if(!best||sc<best.sc)best={sc,T,dl,c};}
       if(best)return R("layup",best.T,best.dl,best.c,{left:dm(g,best.T[0],best.T[1],P[0],P[1]),pre:1});}}
-  if(!direct&&B80&&!safe){const c=pick(DC,cap,skip)||bag().filter(([nm,cr])=>nm!=="DRIVER"&&!(skip&&skip.has(nm))&&!(hz7&&cr>C7)&&cr-C.adj>=DC).map(([nm,cr])=>({club:nm,e:cr-C.adj,pw:Math.round(DC/(cr-C.adj)*100)})).pop();if(c&&shotClear(g,b,GT,c.e)&&missOK(g,b,GT))direct=R("green",GT,DC,c);}   // Break 80: no safe layup before the trouble either, so it still goes for the green
   if(direct&&!safe&&(front||attack))return direct;
-  if(!B80&&!safe&&front){const pb=planBack(n,b,skip,ST,R,false,FM);if(pb)return onSafeSide(n,b,pb);}
-  if(!safe)for(let left=15;left<=(B80?(front?45:50):25);left+=5){const da=D-left,c=pick(da,cap,skip),t=da/D,T=[b[0]+(P[0]-b[0])*t,b[1]+(P[1]-b[1])*t];
+  if(!safe&&front){const pb=planBack(n,b,skip,ST,R,false,FM);if(pb)return onSafeSide(n,b,pb);}
+  if(!safe)for(let left=15;left<=25;left+=5){const da=D-left,c=pick(da,cap,skip),t=da/D,T=[b[0]+(P[0]-b[0])*t,b[1]+(P[1]-b[1])*t];
     if(c&&c.pw>=50&&da>=40&&shotClear(g,b,T,c.e)&&missOK(g,b,T)&&(left===15&&front||landOK(g,T,front?22:Math.max(10,da*.12))))return R("apron",T,da,c,{left});}   // no 30 m "layups" in front of the green
   if(direct&&!safe)return direct;
-  if(!B80&&!safe){const pb=planBack(n,b,skip,ST,R,false,FM);if(pb)return onSafeSide(n,b,pb);}
+  if(!safe){const pb=planBack(n,b,skip,ST,R,false,FM);if(pb)return onSafeSide(n,b,pb);}
   const vb=[b[0]-P[0],b[1]-P[1]],a0=Math.atan2(vb[1],vb[0]),cands=g.land.map((p,k)=>({x:p[0],y:p[1],plan:k+1}));
-  const upd=B80&&recover,lo=upd?20:60,hi=upd?70:110;   // Break 80 recovery: leave a short up-and-down for par
   {const rt=[g.tee,...g.land,P];for(let i=0;i+1<rt.length;i++){const A=rt[i],B=rt[i+1],L=dm(g,A[0],A[1],B[0],B[1]);
     const px=-(B[1]-A[1])/(Math.hypot(B[0]-A[0],B[1]-A[1])||1),py=(B[0]-A[0])/(Math.hypot(B[0]-A[0],B[1]-A[1])||1);
     for(let m=0;m<L;m+=5){const t=m/L,x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t;cands.push({x,y});
       if(m%10===0)for(const o of [-30,-15,15,30]){const c={x:x+px*o*g.scale,y:y+py*o*g.scale};if(fwAt(n,c.x,c.y)!==false)cands.push(c);}}}}   // beside the line too, on the hole's fairway
-  for(let r=upd?20:50;r<=200;r+=5)for(let a=-40;a<=40;a+=5){const t=a0+a*Math.PI/180;cands.push({x:P[0]+Math.cos(t)*r*g.scale,y:P[1]+Math.sin(t)*r*g.scale});}
+  for(let r=50;r<=200;r+=5)for(let a=-40;a<=40;a+=5){const t=a0+a*Math.PI/180;cands.push({x:P[0]+Math.cos(t)*r*g.scale,y:P[1]+Math.sin(t)*r*g.scale});}
   let best=null;
   for(const q of cands){const T=[q.x,q.y];if(T[0]<0||T[0]>1080||T[1]<g.top||T[1]>g.bot)continue;
-    const r=dm(g,T[0],T[1],P[0],P[1]),dl=dm(g,b[0],b[1],T[0],T[1]);if(r>D-(upd?10:20)||dl<40)continue;
+    const r=dm(g,T[0],T[1],P[0],P[1]),dl=dm(g,b[0],b[1],T[0],T[1]);if(r>D-20||dl<40)continue;
     if(onGreen(n,T)||safe&&r<20)continue;   // a layup never ends on the green
     const c=pick(dl,FM,skip);if(!c||c.pw<50||!landOK(g,T)||!shotClear(g,b,T,c.e)||!missOK(g,b,T))continue;
     const off=routeOff(g,T);if(off>25)continue;
     const nx=clubPick(safe?Math.max(30,r-24):r,150),ang=Math.abs(Math.atan2(vb[0]*(T[1]-P[1])-vb[1]*(T[0]-P[0]),vb[0]*(T[0]-P[0])+vb[1]*(T[1]-P[1])))*180/Math.PI;
-    const wgap=safe?fullGap(r-24):B80?0:Math.min(...wedgeFull().map(([a,z])=>r<a?a-r:r>z?r-z:0).concat([999]));   // metres outside the nearest full-wedge window
-    let sc=ang*.5+off*.8+(B80&&!safe?(r<lo?(lo-r)*.6:r>hi?(r-hi)*.6:0):wgap*1.2)+(c.pw<70?(70-c.pw)*.5:0)+(nx?(nx.pw>=90?8:0):25)+(nx&&carryOf(nx.club)>carryOf(c.club)?30:0);   // the approach after a layup should not need a longer club than the layup itself
+    const wgap=safe?fullGap(r-24):Math.min(...wedgeFull().map(([a,z])=>r<a?a-r:r>z?r-z:0).concat([999]));   // metres outside the nearest full-wedge window
+    let sc=ang*.5+off*.8+wgap*1.2+(c.pw<70?(70-c.pw)*.5:0)+(nx?(nx.pw>=90?8:0):25)+(nx&&carryOf(nx.club)>carryOf(c.club)?30:0);   // the approach after a layup should not need a longer club than the layup itself
     const w=nearest(g,T[0],T[1],2,40);if(w)sc+=(40-w.d)*.5;const sb=nearest(g,T[0],T[1],1,15);if(sb)sc+=15-sb.d;if(q.plan)sc-=6;
     if(!best||sc<best.sc)best={sc,T,dl,c,r,plan:q.plan};}
   if(best)return onSafeSide(n,b,R("layup",best.T,best.dl,best.c,{left:best.r,plan:best.plan}));
   if(atTee&&!teeRuleOff){teeRuleOff=true;const r2=advise(n,b,recover,skip,maxc);teeRuleOff=false;if(r2.kind!=="punch"&&r2.kind!=="none")return r2;}
-  if(!B80&&!wedgeRelax){wedgeRelax=true;const r2=advise(n,b,recover,skip,maxc);wedgeRelax=false;if(r2.kind!=="punch"&&r2.kind!=="none")return r2;}   // nothing fits a full tee swing: plan it the normal way
+  if(!wedgeRelax){wedgeRelax=true;const r2=advise(n,b,recover,skip,maxc);wedgeRelax=false;if(r2.kind!=="punch"&&r2.kind!=="none")return r2;}   // nothing fits a full tee swing: plan it the normal way
   const rt=[g.tee,...g.land,g.pin];let pb=null;
   for(let t=0;t<=1;t+=.02){const k=Math.min(rt.length-2,Math.floor(t*(rt.length-1))),u=t*(rt.length-1)-k;
     const T=[rt[k][0]+(rt[k+1][0]-rt[k][0])*u,rt[k][1]+(rt[k+1][1]-rt[k][1])*u],rr=dm(g,T[0],T[1],P[0],P[1]),dl=dm(g,b[0],b[1],T[0],T[1]);
@@ -1326,7 +1317,7 @@ function playsLike(n,b,r,skip,maxc){if(!terrain||!r||!r.c||!r.c.e||r.short||r.ki
   const z0=elevationAt(n,b),z1=elevationAt(n,r.T);if(z0==null||z1==null)return r;const dz=Math.round(z1-z0);
   if(Math.abs(dz)<2)return Object.assign({},r,{dz});
   const pl=r.d+dz,TE=teeOf(n),atTee=dm(G[n],b[0],b[1],TE[0],TE[1])<15,sk=new Set([...(skip||[]),...(r.c.club==="DRIVER"?[]:["DRIVER"])]);
-  if(atTee&&BRK!==80&&STRAT[BRK]){const ST=STRAT[BRK],att=H18[n-1][1]>=ST.attackSI;((att&&ST.teeSkipAttack)||ST.teeSkip).forEach(nm=>{if(nm!==r.c.club)sk.add(nm);});}   // uphill tee shots keep the clubs this break allows off the tee
+  if(atTee&&STRAT[BRK]){const ST=STRAT[BRK],att=H18[n-1][1]>=ST.attackSI;((att&&ST.teeSkipAttack)||ST.teeSkip).forEach(nm=>{if(nm!==r.c.club)sk.add(nm);});}   // uphill tee shots keep the clubs this break allows off the tee
   const c2=clubPick(pl,maxc||1e9,sk,atTee),step=Math.abs(carryOf(c2&&c2.club)-carryOf(r.c.club));
   return Object.assign({},r,{dz,plays:pl},c2&&step<=15?{c:c2}:{});}
 /* ---------- screen ---------- */
@@ -1902,14 +1893,14 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     const prev=[...h.log].reverse().find(e=>carryOf(e.c)>0);
     rec=aimGap(n,b,adviseAfter(n,b,recover,pat.bench,prev&&prev.c,h.log.length===1&&prev===h.log[0],prev&&prev===last&&!recover?prev.b:null));
     /* v2 (16 Nov 2026): on the tee of a par 4 or 5 the player picks the tee club: Safe (the plan for this break) or Agresif
-       (the longest club that still lands safely, same search as the Break 80 drive). Shown only when Agresif is a longer club. */
+       (the longest club that still lands safely, found by driveLong). Shown only when Agresif is a longer club. */
     let teeOpt="";
     if(!h.log.length&&hd[0]>=4&&rec.c&&rec.kind!=="putt"&&dm(g,b[0],b[1],teeOf(n)[0],teeOf(n)[1])<15){
-      const D0=dm(g,b[0],b[1],g.pin[0],g.pin[1]),dr=driveB80(n,b,pat.bench,(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
+      const D0=dm(g,b[0],b[1],g.pin[0],g.pin[1]),dr=driveLong(n,b,pat.bench,(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
       if(dr&&carryOf(dr.c.club)>carryOf(rec.c.club)){let agr=aimGap(n,b,playsLike(n,b,onSafeSide(n,b,dr),pat.bench));const sf=rec,on=!!h.agr;
         /* 3W in Agresif (5 Dec 2026): when the Agresif club's miss is not low risk, a full 3 wood that lands clear with a low-risk miss is played instead */
         if(agr.c&&agr.c.club!=="WOOD"&&carryOf(agr.c.club)>carryOf("WOOD")&&carryOf("WOOD")>carryOf(sf.c.club)&&!(pat.bench&&pat.bench.has("WOOD"))&&shotRisk(n,b,agr.T[0],agr.T[1],agr,agr.c.club)!=="lo"){
-          const w=driveB80(n,b,new Set(bag().filter(c=>carryOf(c[0])>carryOf("WOOD")).map(c=>c[0])),(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
+          const w=driveLong(n,b,new Set(bag().filter(c=>carryOf(c[0])>carryOf("WOOD")).map(c=>c[0])),(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
           if(w&&w.c.club==="WOOD"){const w3=aimGap(n,b,playsLike(n,b,onSafeSide(n,b,w),pat.bench));if(w3.c&&w3.c.club==="WOOD"&&shotRisk(n,b,w3.T[0],w3.T[1],w3,"WOOD")==="lo")agr=w3;}}
         if(on)rec=agr;
         teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",sf,0],["Agresif",agr,1]].map(([t,r,v])=>'<button type="button" data-act="teeopt" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}
