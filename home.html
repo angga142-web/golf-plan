@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="auth.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap">
 <style>
 /* Watercolour theme. From the palette: --sea, --lagoon, --mint, --lime, --sand.
    Added to fit: --ink (deep sea text), --paper (warm watercolour paper), --coral (the boat; warnings and accents). */
@@ -24,43 +24,6 @@
 body{margin:0;background:var(--paper) var(--grain);color:var(--ink);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent}
 /* a wash: soft colour with darker, ragged edges (the #wc filter roughens the outline) */
 .wash{position:absolute;pointer-events:none;filter:url(#wc);mix-blend-mode:multiply;border-radius:46% 54% 41% 59%/52% 44% 56% 48%}
-.hero{color:var(--ink);padding:calc(30px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px));text-align:center;position:relative;overflow:hidden}
-.hero .w1{left:50%;top:calc(4px + env(safe-area-inset-top,0px));width:270px;height:180px;margin-left:-135px;background:radial-gradient(closest-side,rgba(60,214,222,.5),rgba(25,195,204,.62) 70%,rgba(12,150,178,.85) 95%,transparent);opacity:.85}
-.hero .w2{left:-60px;top:-50px;width:230px;height:190px;background:radial-gradient(closest-side,rgba(220,242,122,.75),rgba(139,212,156,.7) 70%,rgba(47,143,91,.55) 97%,transparent);opacity:.75}
-.hero .w3{right:-70px;top:30px;width:200px;height:170px;background:radial-gradient(closest-side,rgba(139,212,156,.65),rgba(139,212,156,.45) 70%,rgba(47,143,91,.45) 97%,transparent);opacity:.6}
-.hero img,.hero h1,.hero p{position:relative}
-.hero img{width:112px;height:112px;border-radius:50%;box-shadow:0 0 0 4px var(--card),0 6px 18px rgba(11,94,138,.25)}
-.hero h1{font:400 52px/1 var(--f-brand);margin:12px 0 6px;letter-spacing:.5px;color:var(--sea)}
-.hero p{margin:0 auto;max-width:30ch;color:var(--ink2);font-weight:600}
-main{max-width:560px;margin:0 auto;padding:6px 16px 32px;display:grid;gap:14px;position:relative;z-index:1}
-.cat{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;padding:16px;text-decoration:none;color:inherit;position:relative;isolation:isolate;transition:transform .12s}
-.cat::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line),0 8px 18px -8px rgba(11,94,138,.25);filter:url(#wc-soft)}
-.cat:active{transform:scale(.98)}
-.cat:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px;border-radius:18px}
-.ico{width:64px;height:64px;display:grid;place-items:center;font:400 32px var(--f-num);position:relative;isolation:isolate}
-.ico::before{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:44% 56% 52% 48%/55% 45% 55% 45%;background:radial-gradient(closest-side,var(--c) 55%,var(--e) 100%);filter:url(#wc);opacity:.92}
-.ico img{width:54px;height:54px;border-radius:50%}
-.c1 .ico{--c:#7fdbe0;--e:var(--lagoon)}.c2 .ico{--c:#ecf8b4;--e:#bfe05a}.c3 .ico{--c:#3f8fb8;--e:var(--sea)}.c4 .ico{--c:#b6e5c0;--e:#5fb37a}.c5 .ico{--c:#e2d7c2;--e:#ab9a7c}.c6 .ico{--c:#f6b8a3;--e:var(--coral)}
-.cat h2{margin:0;font:400 28px/1.05 var(--f-num);color:var(--sea)}
-.cat p{margin:4px 0 0;color:var(--ink2);font-size:14px;font-weight:500}
-.go{font:400 30px var(--f-num);color:var(--lagoon)}
-/* Easy Zone, the selling point (1 Dec 2026): how the system works, right under the hero */
-.ez{padding:16px 18px;position:relative;isolation:isolate}
-.ez::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--lime);border-radius:18px;box-shadow:inset 0 0 0 1.5px rgba(18,58,79,.25);filter:url(#wc-soft)}
-.ez h2{margin:0 0 8px;font:400 30px/1 var(--f-num);color:var(--ink)}
-.ez ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
-.ez li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:15px;font-weight:600}
-.ez li b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font:800 15px var(--f-body)}
-.ez li strong{color:var(--ink)}
-.ez li.one{grid-template-columns:1fr}
-.ez p{margin:10px 0 0;font-size:14px;font-weight:700;color:var(--ink)}
-.beta{display:inline-block;vertical-align:5px;margin-left:6px;background:var(--lime);color:var(--ink);font:800 11px var(--f-body);text-transform:uppercase;padding:2px 8px;border-radius:99px;letter-spacing:.5px}
-.who{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
-.who span{background:rgba(255,253,248,.8);border-radius:99px;padding:4px 10px}
-.who a.me{display:inline-flex;align-items:center;min-height:40px;background:rgba(255,253,248,.85);border-radius:99px;padding:0 12px;color:var(--ink);text-decoration:none}
-.who button{font:inherit;font-weight:700;color:var(--sea);background:var(--card);border:2px solid var(--sea);border-radius:99px;min-height:40px;padding:0 16px;cursor:pointer}
-footer{max-width:560px;margin:0 auto;padding:4px 16px calc(28px + env(safe-area-inset-bottom,0px));color:var(--ink2);font-size:13px;text-align:center}
-.credit{font:inherit;color:var(--ink2);background:none;border:0;padding:10px;cursor:pointer;line-height:1.5}.credit b{color:var(--sea)}
 dialog{border:0;border-radius:20px;padding:20px 16px;width:min(360px,calc(100vw - 32px));text-align:center;color:var(--ink);background:var(--paper) var(--grain)}dialog::backdrop{background:rgba(18,58,79,.6)}
 dialog h2{margin:0 0 6px;font:400 30px var(--f-num);color:var(--sea)}dialog p{margin:0 0 12px;color:var(--ink2);font-size:14px}
 dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px solid var(--sea);box-shadow:0 0 0 6px var(--lagoon)}
@@ -77,94 +40,162 @@ dialog img{display:block;width:100%;height:auto;border-radius:12px;border:3px so
 .load h2{margin:0;font:400 34px/1.1 var(--f-num);color:var(--sea);position:relative}
 .load p{margin:0;color:var(--ink2);font-weight:600;max-width:28ch;position:relative}
 @media (prefers-reduced-motion:reduce){.ring.go .fg{transition:none}}
-/* one screen on a phone (field test 1 Dec 2026): top bar with the account, logo beside the name, Easy Zone card, 6 tiles in 2 columns */
-body{min-height:100dvh;display:flex;flex-direction:column}
-.hero{padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
-.who{position:relative;top:auto;right:auto;justify-content:flex-end;font-size:12.5px;gap:6px;margin-bottom:2px;min-height:34px}
-.who a.me,.who button{min-height:34px;padding:0 10px}
-.brandrow{display:flex;align-items:center;justify-content:center;gap:10px;position:relative}
-.hero img{width:56px;height:56px;box-shadow:0 0 0 3px var(--card),0 4px 12px rgba(11,94,138,.25)}
-.hero h1{font-size:44px;margin:0}
-.hero p{font-size:14.5px;line-height:1.3;max-width:34ch;margin-top:2px}
-main{padding:4px 16px 6px;gap:10px;flex:1;align-content:start;grid-template-columns:1fr 1fr}
-.ez{grid-column:1/-1;padding:10px 14px}
-.ez h2{font-size:24px;margin:0 0 6px}
-.ez ol{gap:5px}.ez li{grid-template-columns:24px 1fr;gap:8px;font-size:13.5px;line-height:1.3}
-.ez li b{width:24px;height:24px;font-size:13px}
-.ez p{margin-top:6px;font-size:13px;line-height:1.3}
-.cat{grid-template-columns:38px 1fr;grid-template-rows:auto auto;gap:2px 8px;padding:10px 10px 10px 8px;align-items:center}
-.ico{width:38px;height:38px;font-size:22px;grid-row:1/3}
-.ico img{width:34px;height:34px}.ico svg{width:22px;height:22px}
-.cat>span:nth-child(2){display:contents}
-.cat h2{font-size:19px;line-height:1.05;align-self:end}
-.cat p{grid-column:2;font-size:12px;line-height:1.25;margin:0;align-self:start}
-.cat .go{display:none}
-.beta{font-size:9px;padding:1px 5px;vertical-align:3px;margin-left:4px}
-footer{padding:0 16px calc(6px + env(safe-area-inset-bottom,0px));font-size:12px}
-.credit{padding:4px;line-height:1.3}
-/* Caddy first (5 Dec 2026): one big "Main Sekarang!" card on top, the other pages as smaller tiles below */
-.cat.hot{grid-column:1/-1;grid-template-columns:68px 1fr 44px;grid-template-rows:auto;gap:12px;padding:16px 14px;color:#fff}
-.cat.hot::before{background:var(--sea);box-shadow:inset 0 0 0 1.5px rgba(18,58,79,.35),0 12px 24px -10px rgba(11,94,138,.6)}
-.cat.hot .ico{width:68px;height:68px;grid-row:auto}.cat.hot .ico img{width:60px;height:60px}
-.cat.hot>span:nth-child(2){display:block}
-.cat.hot h2{font-size:36px;line-height:1;color:var(--lime)}
-.cat.hot p{font-size:14px;line-height:1.3;margin-top:4px;color:#e4f3f6;font-weight:600}
-.cat.hot .go{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--lime);color:var(--ink);font-size:30px;line-height:1}
-.cat.c6{grid-column:1/-1}.ez::before{background:#f3f9d6;box-shadow:inset 0 0 0 1.5px #c9df7a}.ez h2{color:var(--sea)}
-@media (max-width:380px){.cat.hot{grid-template-columns:52px 1fr 38px;gap:10px;padding:12px}.cat.hot .ico{width:52px;height:52px}.cat.hot .ico img{width:48px;height:48px}.cat.hot h2{font-size:27px}.cat.hot p{font-size:13px}.cat.hot .go{width:38px;height:38px;font-size:26px}}
-@media (max-height:680px){.hero img{width:46px;height:46px}.hero h1{font-size:36px}.hero p{font-size:13.5px}main{gap:8px}.cat{padding:8px 8px 8px 6px}.ez{padding:8px 12px}.ez h2{font-size:21px;margin-bottom:4px}}
-</style>
-</head>
-<body>
+/* Home v3 (5 Dec 2026, from the designer's mockup): top bar, hero with the golfer, Cara Main Easy Zone in 3 steps,
+   Fitur Lengkap tiles, closing call to action. Caddy ("Main Sekarang") is the one primary action. */
+:root{--deep:#14586c;--f-head:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+html{scroll-behavior:smooth}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.top{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:6px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--sea);margin-right:auto}
+.logo img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 3px var(--card),0 4px 12px rgba(11,94,138,.25)}
+.logo b{font:400 34px/1 var(--f-brand);letter-spacing:.5px}
+.nav{display:none;gap:6px}
+.nav a{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;padding:8px 16px;border-radius:99px}
+.nav a[aria-current]{background:#e4f3b8}
+.who{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.who a.me{display:inline-flex;align-items:center;min-height:40px;background:rgba(255,253,248,.9);border-radius:99px;padding:0 12px;color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.who button{font:inherit;font-weight:800;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:99px;cursor:pointer;color:#fff;background:var(--deep);border:0}
+.who #out{color:var(--deep);background:var(--card);box-shadow:inset 0 0 0 2px var(--deep)}
+.who #in::before{content:"";width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Ccircle cx='12' cy='7' r='5'/%3E%3Cpath d='M2 23c0-6 4.5-9 10-9s10 3 10 9z'/%3E%3C/svg%3E") center/contain no-repeat}
+/* hero */
+.hero{position:relative;overflow:hidden;padding-bottom:8px}
+.hero .wash.s1{left:-80px;top:-90px;width:360px;height:260px;background:radial-gradient(closest-side,rgba(25,195,204,.32),rgba(25,195,204,.22) 70%,rgba(11,94,138,.25) 96%,transparent)}
+.hero .wash.s2{right:-60px;top:-60px;width:320px;height:220px;background:radial-gradient(closest-side,rgba(139,212,156,.35),rgba(139,212,156,.2) 70%,rgba(47,143,91,.22) 96%,transparent)}
+.hgrid{position:relative;display:grid;gap:4px}
+.hart{order:-1;margin:-6px -16px 0;height:230px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.hart img{display:block;width:100%;height:100%;object-fit:cover;object-position:60% 22%}
+.hero h1{margin:0;font:900 34px/1.06 var(--f-head);color:var(--ink);letter-spacing:-.5px}
+.hero h1 span{position:relative;white-space:nowrap}
+.hero h1 span::after{content:"";position:absolute;left:4%;right:-2%;bottom:-6px;height:9px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 9C60 2 140 1 198 5' fill='none' stroke='%2397c93d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.lead{margin:14px 0 0;color:var(--ink2);font-size:15.5px;font-weight:600;max-width:36ch}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;border-radius:14px;text-decoration:none;font:800 18px var(--f-head);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.97)}.btn:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
+.btn.main{flex:1 1 100%;background:var(--deep);color:#fff;box-shadow:0 10px 22px -10px rgba(20,88,108,.8)}
+.btn.main svg{flex:none}
+.btn.ghost{flex:1 1 100%;min-height:46px;background:rgba(255,253,248,.85);color:var(--deep);box-shadow:inset 0 0 0 1.5px var(--deep);font-size:16px}
+/* Cara Main Easy Zone */
+.cara{position:relative;isolation:isolate;margin:22px 0 0;padding:18px 14px 16px;display:grid;gap:14px}
+.cara::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:26px;background:radial-gradient(120% 90% at 10% 20%,rgba(220,242,122,.55),rgba(139,212,156,.28) 60%,rgba(25,195,204,.14));filter:url(#wc-soft)}
+.cara h2{margin:0;font:italic 900 26px/1.05 var(--f-head);color:var(--ink);position:relative;justify-self:start;padding-bottom:8px}
+.cara h2::after,.fit h2::after{content:none}
+.cara h2 i{display:block;position:absolute;left:0;right:10%;bottom:0;height:7px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 10C60 3 140 1 198 4' fill='none' stroke='%2397c93d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps li{display:grid;justify-items:center;align-content:start;gap:2px;position:relative}
+.steps li+li::before{content:"›";position:absolute;left:-9px;top:22px;font:800 20px var(--f-head);color:var(--ink2)}
+.sic{width:62px;height:56px;display:grid;place-items:center;position:relative;isolation:isolate}
+.sic::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:46% 54% 52% 48%/55% 45% 55% 45%;background:radial-gradient(closest-side,var(--c) 50%,transparent 100%);filter:url(#wc)}
+.sic b{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 13px var(--f-head);background:var(--n)}
+.steps h3{margin:4px 0 0;font:900 14px/1.15 var(--f-head);color:var(--ink)}
+.steps p{margin:0;font-size:12px;line-height:1.3;color:var(--ink2);font-weight:600}
+.pars{margin-top:4px;background:#e4f3b8;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap}
+/* Fitur */
+.fit{margin-top:26px}
+.fit h2{margin:0 0 14px;display:flex;align-items:center;gap:12px;font:italic 900 22px/1.1 var(--f-head);color:var(--ink);text-align:center}
+.fit h2::before,.fit h2::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,transparent,rgba(11,94,138,.45))}
+.fit h2::after{background:linear-gradient(270deg,transparent,rgba(11,94,138,.45))}
+.fit h2 span{position:relative;padding:4px 10px;isolation:isolate}
+.fit h2 span::before{content:"";position:absolute;inset:0 -8px;z-index:-1;background:radial-gradient(closest-side,rgba(139,212,156,.5),rgba(25,195,204,.18) 80%,transparent);filter:url(#wc-soft)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;padding:12px 10px;background:rgba(255,253,248,.92);border-radius:16px;box-shadow:0 0 0 1.5px var(--line),0 8px 18px -12px rgba(11,94,138,.35);text-decoration:none;color:inherit;transition:transform .12s}
+.tile:active{transform:scale(.98)}.tile:focus-visible{outline:3px solid var(--lagoon);outline-offset:3px}
+.tile:last-child{grid-column:1/-1}
+.ico{width:44px;height:44px;display:grid;place-items:center;font:900 24px var(--f-head);color:var(--ink);position:relative;isolation:isolate}
+.ico::before{content:"";position:absolute;inset:-4px;z-index:-1;border-radius:44% 56% 52% 48%/55% 45% 55% 45%;background:radial-gradient(closest-side,var(--c) 55%,var(--e) 100%);filter:url(#wc);opacity:.85}
+.ico svg{width:24px;height:24px}
+.t1 .ico{--c:#ecf8b4;--e:#bfe05a}.t2 .ico{--c:#9fd0ea;--e:#4f9fd0}.t3 .ico{--c:#c9ecd1;--e:#7cc293}.t4 .ico{--c:#efe4cf;--e:#cdb98f}.t5 .ico{--c:#f8c9b7;--e:#ee9a7c}
+.tile h3{margin:0;font:900 17px/1.1 var(--f-head);color:var(--ink)}
+.tile p{margin:2px 0 0;font-size:12.5px;line-height:1.3;color:var(--ink2);font-weight:600}
+.beta{display:inline-block;vertical-align:2px;margin-left:5px;background:var(--lime);color:var(--ink);font:900 9.5px var(--f-body);text-transform:uppercase;padding:2px 6px;border-radius:99px;letter-spacing:.5px}
+/* closing call to action */
+.end{position:relative;overflow:hidden;margin-top:26px;padding:22px 16px 92px;text-align:center}
+.end .wash.g1{left:-60px;bottom:-40px;width:300px;height:150px;background:radial-gradient(closest-side,rgba(139,212,156,.6),rgba(95,179,122,.4) 75%,transparent)}
+.end .wash.g2{right:-50px;bottom:-50px;width:320px;height:150px;background:radial-gradient(closest-side,rgba(220,242,122,.6),rgba(139,212,156,.4) 75%,transparent)}
+.end .wash.g3{left:30%;bottom:-70px;width:280px;height:120px;background:radial-gradient(closest-side,rgba(25,195,204,.25),transparent)}
+.end h2{position:relative;margin:0 0 12px;font:900 21px/1.2 var(--f-head);color:var(--ink)}
+.end .btn{position:relative;min-width:240px}
+footer{position:relative;margin-top:-70px;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px));color:var(--ink2);font-size:13px;text-align:center}
+.credit{font:inherit;color:var(--ink2);background:none;border:0;padding:8px;cursor:pointer;line-height:1.4}.credit b{color:var(--sea)}
+@media (min-width:760px){
+  .nav{display:flex;margin-right:12px}
+  .logo{margin-right:auto}
+  .logo img{width:60px;height:60px}.logo b{font-size:44px}
+  .hgrid{grid-template-columns:1.05fr 1fr;align-items:center;gap:0}
+  .hart{order:0;margin:0 -16px 0 -40px;height:auto;-webkit-mask-image:none;mask-image:none}
+  .hart img{height:auto;object-fit:contain}
+  .hero h1{font-size:60px}
+  .lead{font-size:19px}
+  .ctas{flex-wrap:nowrap}.btn.main{flex:0 0 auto;min-width:300px;font-size:21px;min-height:62px}.btn.ghost{flex:0 0 auto;min-height:56px;font-size:18px}
+  .cara{grid-template-columns:240px 1fr;align-items:center;padding:24px 28px;gap:24px}
+  .cara h2{font-size:38px}
+  .steps{gap:24px}.steps li+li::before{left:-20px;top:28px;font-size:28px}
+  .sic{width:96px;height:80px}.sic svg{width:52px;height:52px}
+  .steps h3{font-size:18px}.steps p{font-size:14px}.pars{font-size:13px;padding:3px 12px}
+  .fit h2{font-size:32px}
+  .tiles{grid-template-columns:repeat(6,1fr);gap:16px}
+  .tile{grid-column:span 2;grid-template-columns:72px 1fr;padding:18px 16px;gap:14px}
+  .tile:nth-child(4){grid-column:2/span 2}.tile:last-child{grid-column:4/span 2}
+  .ico{width:66px;height:66px;font-size:36px}.ico svg{width:34px;height:34px}
+  .tile h3{font-size:26px}.tile p{font-size:15px}
+  .end h2{font-size:28px}
+}
+</style></head>
+<body id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <filter id="wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter>
   <filter id="wc-soft" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
 </svg>
 <header class="hero">
-  <span class="wash w2"></span><span class="wash w3"></span><span class="wash w1"></span>
-  <div class="who" id="who"></div>
-  <div class="brandrow"><img src="parkutut-icon.png" alt="Logo Parkutut"><h1>Parkutut</h1></div>
-  <p>Main golf dengan sistem Easy Zone. Turunin skor dengan swing yang kamu punya sekarang.</p>
+  <span class="wash s1"></span><span class="wash s2"></span>
+  <div class="wrap">
+    <div class="top">
+      <a class="logo" href="#top"><img src="parkutut-icon.png" alt=""><b>Parkutut</b></a>
+      <nav class="nav" aria-label="Menu"><a href="#top" aria-current="page">Beranda</a><a href="#fitur">Fitur</a><a href="#cara">Cara Main</a><a href="#tentang">Tentang</a></nav>
+      <div class="who" id="who"></div>
+    </div>
+    <div class="hgrid">
+      <div>
+        <h1>Main Golf Lebih Seru dan <span>Terukur</span></h1>
+        <p class="lead">Gunakan sistem Easy Zone untuk menurunkan skor dengan swing yang kamu miliki sekarang.</p>
+        <div class="ctas">
+          <a class="btn main" href="caddy.html" data-go="Main Sekarang!"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Main Sekarang<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+          <a class="btn ghost" href="stats.html" data-go="Riwayat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Lihat Riwayat</a>
+        </div>
+      </div>
+      <div class="hart"><img src="hero-golfer.webp" alt="Ilustrasi cat air pegolf sedang swing di lapangan" width="554" height="515"></div>
+    </div>
+  </div>
 </header>
-<main>
-  <a class="cat c1 hot" href="caddy.html">
-    <span class="ico"><img src="cat-caddy.webp" alt=""></span>
-    <span><h2>Main Sekarang!</h2><p>Caddy kasih stik &amp; arah paling aman ke Easy Zone.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
-  <section class="ez" aria-labelledby="ezT"><h2 id="ezT">Cara main Easy Zone</h2>
-    <ol>
-      <li class="one"><span><strong>Masuk Easy Zone:</strong> ≤90 m dari bendera dalam 1 pukulan (par 3), 2 (par 4), 3 (par 5).</span></li>
+<main class="wrap">
+  <section class="cara" id="cara" aria-labelledby="caraT">
+    <h2 id="caraT">Cara Main<br>Easy Zone<i></i></h2>
+    <ol class="steps">
+      <li><span class="sic" style="--c:#c9ec7a" aria-hidden="true"><b style="--n:#2c8a9a">1</b><svg width="34" height="34" viewBox="0 0 48 48"><ellipse cx="24" cy="38" rx="20" ry="7" fill="#9fd65a"/><ellipse cx="24" cy="38" rx="11" ry="3.5" fill="#dcf27a"/><path d="M22 38V8" stroke="#123a4f" stroke-width="2.6" stroke-linecap="round"/><path d="M23 8l14 5-14 5z" fill="#14586c"/></svg></span>
+        <h3>Masuk Easy Zone</h3><p>≤90 m dari bendera, sesuai par</p><span class="pars">Par 3 · 4 · 5</span></li>
+      <li><span class="sic" style="--c:#a7dde3" aria-hidden="true"><b style="--n:#4f9b47">2</b><svg width="34" height="34" viewBox="0 0 48 48" fill="none" stroke="#123a4f" stroke-width="2.6" stroke-linecap="round"><path d="M36 6L22 36"/><path d="M22 36l-6 1"/><circle cx="14" cy="37" r="5" fill="#fff"/></svg></span>
+        <h3>Chip &amp; Putt</h3><p>Lakukan chip dan putt</p></li>
+      <li><span class="sic" style="--c:#b6e5c0" aria-hidden="true"><b style="--n:#4f9b47">3</b><svg width="34" height="34" viewBox="0 0 48 48" fill="none" stroke="#14586c" stroke-width="3.2"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="3.5" fill="#14586c"/></svg></span>
+        <h3>Selesaikan Target</h3><p>Masuk Easy Zone di setiap hole</p></li>
     </ol>
-    <p>Satu target tiap hole: masuk Easy Zone, lalu chip dan putt.</p></section>
-  <a class="cat c2" href="shortgame.html">
-    <span class="ico" aria-hidden="true">?</span>
-    <span><h2>Quiz</h2><p>Latihan beres ≤3 swing.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
-  <a class="cat c3" href="swing.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></span>
-    <span><h2>Swing<span class="beta">Beta</span></h2><p>Cek posisi badan dari video.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
-  <a class="cat c4" href="stats.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-    <span><h2>Riwayat</h2><p>Kartu skor &amp; statistik.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
-  <a class="cat c5" href="bag.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="6" ry="4"/><path d="M12 22V12"/><circle cx="12" cy="8" r="1" fill="#123a4f"/></svg></span>
-    <span><h2>Bag Saya</h2><p>Jarak carry tiap stick.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
-  <a class="cat c6" href="replay-lab.html">
-    <span class="ico" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19c4-9 10-13 16-13"/><circle cx="19" cy="6" r="2" fill="#123a4f"/><path d="M8 13l5 3-5 3z" fill="#123a4f"/></svg></span>
-    <span><h2>Replay<span class="beta">Beta</span></h2><p>Putar ulang pukulanmu.</p></span>
-    <span class="go" aria-hidden="true">›</span>
-  </a>
+  </section>
+  <section class="fit" id="fitur" aria-labelledby="fitT">
+    <h2 id="fitT"><span>Fitur Lengkap Parkutut</span></h2>
+    <div class="tiles">
+    <a class="tile t1" href="shortgame.html" data-go="Quiz"><span class="ico" aria-hidden="true">?</span><span><h3>Quiz</h3><p>Latihan beres ≤3 swing.</p></span></a>
+    <a class="tile t2" href="swing.html" data-go="Swing"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></span><span><h3>Swing<span class="beta">Beta</span></h3><p>Cek posisi badan dari video.</p></span></a>
+    <a class="tile t3" href="stats.html" data-go="Riwayat"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><h3>Riwayat</h3><p>Kartu skor &amp; statistik permainan.</p></span></a>
+    <a class="tile t4" href="bag.html" data-go="Bag Saya"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round"><ellipse cx="12" cy="8" rx="6" ry="4"/><path d="M12 22V12"/><circle cx="12" cy="8" r="1" fill="#123a4f"/></svg></span><span><h3>Bag Saya</h3><p>Jarak carry setiap stik.</p></span></a>
+    <a class="tile t5" href="replay-lab.html" data-go="Replay"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#123a4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19c4-9 10-13 16-13"/><circle cx="19" cy="6" r="2" fill="#123a4f"/><path d="M8 13l5 3-5 3z" fill="#123a4f"/></svg></span><span><h3>Replay<span class="beta">Beta</span></h3><p>Putar ulang pukulanmu.</p></span></a>
+    </div>
+  </section>
 </main>
+<section class="end" aria-labelledby="endT">
+  <span class="wash g1"></span><span class="wash g3"></span><span class="wash g2"></span>
+  <h2 id="endT">Siap Tingkatkan Skor Kamu?</h2>
+  <a class="btn main" href="caddy.html" data-go="Main Sekarang!">Main Sekarang<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+</section>
 <div class="load" id="load" role="status" aria-live="polite" hidden><span class="wash"></span><div class="ring" id="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="bgc" cx="66" cy="66" r="58"/><circle class="fg" cx="66" cy="66" r="58"/></svg><b id="cnt">3</b></div><h2 id="loadT"></h2><p>Siap-siap, sebentar lagi mulai…</p></div>
-<footer><button type="button" class="credit" id="credit">Created by <b>Angga Prasetya</b> for Indo golfer · Versi beta</button></footer>
+<footer id="tentang"><button type="button" class="credit" id="credit">Created by <b>Angga Prasetya</b> for Indo golfer · Versi beta</button></footer>
 <dialog id="tips" aria-labelledby="tipsT"><h2 id="tipsT">Tips untuk Parkutut</h2><p>Suka dibantu Parkutut? Simpan QRIS ini ke galeri, lalu bayar dari aplikasi bank atau e-wallet kamu.</p><img src="qris.png" alt="QRIS tips Parkutut" width="900" height="1165"><div class="dbtn"><a href="qris.png" download="qris-parkutut.png">Simpan QRIS</a><button type="button" id="tipsClose">Tutup</button></div></dialog>
 <script>
 /* who is signed in, top right; the sign in sheet shows once when nobody is signed in */
@@ -180,8 +211,8 @@ let asked=false;try{asked=!!sessionStorage.getItem("pk-ask-home");}catch(e){}
 who();if(!PK.user()&&!asked)ask();
 /* opening a page from the landing: a 3 second countdown first */
 const load=document.getElementById("load"),cnt=document.getElementById("cnt"),ring=document.getElementById("ring");let tick=null;
-document.querySelectorAll("a.cat").forEach(a=>a.addEventListener("click",ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return;ev.preventDefault();
-  document.getElementById("loadT").textContent=a.querySelector("h2").firstChild.textContent;let n=3;cnt.textContent=n;load.hidden=false;
+document.querySelectorAll("a[data-go]").forEach(a=>a.addEventListener("click",ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return;ev.preventDefault();
+  document.getElementById("loadT").textContent=a.dataset.go;let n=3;cnt.textContent=n;load.hidden=false;
   ring.classList.remove("go");void ring.offsetWidth;ring.classList.add("go");clearInterval(tick);
   tick=setInterval(()=>{n--;if(n>0)cnt.textContent=n;else{clearInterval(tick);location.href=a.href;}},1000);}));
 addEventListener("pageshow",()=>{clearInterval(tick);load.hidden=true;ring.classList.remove("go");});   // back button: landing again, not the loader
