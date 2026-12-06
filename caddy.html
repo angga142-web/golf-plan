@@ -230,8 +230,8 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .stgo{margin-top:6px;height:60px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font-family:var(--f-num);font-weight:800;font-size:26px;letter-spacing:.05em;text-transform:uppercase}
 .brand{cursor:pointer}
 .start{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
-.start .sheetin{gap:clamp(8px,1.6vh,16px)}
-.start .hero{height:clamp(108px,18vh,210px)}
+.start .sheetin{gap:clamp(7px,1vh,16px)}
+.start .hero{height:clamp(96px,15vh,210px)}
 .start .herologo{width:clamp(56px,10vh,78px);height:clamp(56px,10vh,78px)}
 .start .herotxt h1{font-size:clamp(34px,6vh,44px)}
 .start .herotxt small{font-size:clamp(14px,2.4vh,17px)}
@@ -345,10 +345,11 @@ button.proj{border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;
 .stswing{display:flex;align-items:center;justify-content:center;height:42px;flex:none;border:2px solid var(--gold);border-radius:12px;color:#fff;text-decoration:none;font-family:var(--f-num);font-weight:800;font-size:19px;letter-spacing:.05em;text-transform:uppercase}
 .stswing .swcat{width:30px;height:30px;vertical-align:0}
 .stswing.sthome{border-color:#56627f}
+.strow{display:flex;gap:8px}.strow .stswing{flex:1;font-size:16px;padding:0 6px}   /* swing and home side by side: the start menu fits one phone screen (7 Dec 2026) */
 .share{background:#25d366;color:#fff;border-color:#25d366}
 .stcopy{margin:0;text-align:center;font-size:12px;color:#7f8aa6}.stcopy b{color:var(--gold);font-weight:700}
 .stgo{display:flex;align-items:center;justify-content:center;gap:10px}.stgo .teeic{width:26px;height:34px}
-.start .stgo{margin-top:2px;height:clamp(48px,7.5vh,60px);font-size:24px}
+.start .stgo{margin-top:2px;height:clamp(48px,6.5vh,60px);font-size:24px}
 /* course picker */
 .courses{position:fixed;inset:0;z-index:35;background:rgba(6,12,26,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .courses[hidden]{display:none}
@@ -597,7 +598,7 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
     <g id="ov"></g>
   </svg>
   <button class="zbtn" id="zoomBtn" type="button" aria-pressed="false">Zoom</button>
-  <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button><button class="zbtn" id="ezBtn" type="button" aria-pressed="true">Easy Zone</button></div>
+  <div class="tbtns"><button class="zbtn" id="terrainBtn" type="button" aria-pressed="false">Elevasi</button><button class="zbtn" id="ezBtn" type="button" aria-pressed="true">Easy Zone</button><button class="zbtn" id="resetBtn" type="button" hidden>↺ Reset hole</button></div>
   <button class="zbtn simbtn" id="simBtn" type="button" aria-pressed="false">Simulasi</button>
   <button class="zbtn mulbtn" id="mulBtn" type="button" hidden>↶ Mulligan</button>
   <button class="zbtn mulbtn gpsbtn" id="gpsBtn" type="button" hidden>📍 Posisi GPS</button>
@@ -649,8 +650,7 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
     <section><h3>3 · Tee off dari</h3><div class="opts three" id="stTee"></div><p class="stneed" id="stNeed"></p></section>
     <section><h3>4 · Jarak pukulan</h3><button class="stclubs" id="stClubs" type="button"></button></section>
     <button class="stgo" id="stGo" type="button">Mulai tee off <svg class="teeic" viewBox="0 0 24 32" aria-hidden="true"><circle cx="12" cy="8" r="7" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="6" r="1" fill="currentColor" opacity=".35"/><circle cx="13" cy="5" r="1" fill="currentColor" opacity=".35"/><circle cx="14.5" cy="9" r="1" fill="currentColor" opacity=".35"/><circle cx="10.5" cy="10" r="1" fill="currentColor" opacity=".35"/><path d="M5 15.5h14l-5 4.5v9.5l-2 2-2-2V20z" fill="currentColor"/></svg></button>
-    <a class="stswing" href="swing.html"><img class="swcat" alt="">Analisa swing</a>
-    <a class="stswing sthome" href="home.html">‹ Beranda Parkutut</a>
+    <div class="strow"><a class="stswing" href="swing.html"><img class="swcat" alt="">Analisa swing</a><a class="stswing sthome" href="home.html">‹ Beranda</a></div>
     <p class="stcopy">© 2026 Angga Prasetya · <b>Beta version</b> · <a id="feedback2" target="_blank" rel="noopener">Masukan</a> · <a href="#" id="creditsLink">Sumber data</a></p>
     <p class="stnote">Jarak estimasi dari data satelit. Konfirmasi lagi dengan caddy kamu sesuai kondisi di lapangan.</p>
   </div>
@@ -796,6 +796,14 @@ const C={id:EXT.id,name:EXT.name,tee:"Tee Putih",adj:0,dem:!!EXT.dem,auto:!!EXT.
   tees:EXT.tees||[{id:"putih",name:"Putih",fill:"#ffffff",m:EXT.holes.map(h=>h[3])}]},TEES=C.tees;
 let teeI=0;try{teeI=Math.max(0,TEES.findIndex(t=>t.id===localStorage.getItem("caddy-tee-v1")));}catch(e){}
 const H18=C.holes,G=C.geo,CELL=10;
+/* tee shots clear of trees (7 Dec 2026): per course and hole, how far past the tee the trees are left out of the tee shot checks
+   (35 m elsewhere). Pangkalan Jati: the traced pictures put trees on the tee shot line, but photos of the tee boxes show it open:
+   18 (trees 10-55 m in front of the white tee, the shot plays down an open fairway), 4 (a chute with a creek and bridge, open to
+   about 60 m), 8 (par 3: the line runs along the edge of the trees on the right, the shot itself is open). */
+const TEECLR={"pangkalan-jati":{4:65,8:170,18:60}}[C.id]||{};
+/* traced trees that the satellite picture shows as open fairway (7 Dec 2026), circles [x, y, radius] in the hole's picture units.
+   Pangkalan Jati 4: 35-70 m before the green the traced trees close the fairway to about 6 m; the satellite shows it open. */
+const TREEFIX={"pangkalan-jati":{4:[[555,502,18],[556,483,18],[557,465,18],[558,447,18],[559,429,18],[560,411,18]]}}[C.id]||{};
 /* round goal: break 100, 90 or 80 (GOAL = highest score that still breaks it), chosen on the status row */
 const BREAKS=[100,90];   // Break 80 removed (5 Dec 2026): out of the target market (high handicaps chasing 100 and 90); a saved 80 falls back to 90
 let BRK=90;try{const v=+localStorage.getItem("caddy-break-v1");if(BREAKS.includes(v))BRK=v;}catch(e){}
@@ -818,15 +826,20 @@ const $=id=>document.getElementById(id);
 
 /* ---------- clubs: typical carry in metres, editable ---------- */
 /* standard template, built from a 7 iron carry of 130 m: 10 m per iron, 10 m per wood above the 4 iron, 12-15 m between wedges; each player edits it in Club Setting */
-/* club gaps (13 Nov 2026): TrackMan LPGA Tour averages 2024, carry in yards (driver 94 mph, 218 yd). It is the closest speed profile
-   to a 170-200 m driver, so the whole bag scales from it. The 4 iron is not in the LPGA set: between the 5 wood and the 5 iron. */
-const DEF_CLUBS=[["DRIVER",218],["WOOD",195],["WOOD 2",180],["4 IRON",170],["5 IRON",160],["6 IRON",150],["7 IRON",139],["8 IRON",127],["9 IRON",114],["PW",101],["GW",87],["SW",72],["LW",57]];
 /* rule (15 Nov 2026): short game shows the club with the shot type under it */
 const SC_LAB={run:"CHIP",pitch:"PITCH",sand:"SAND",lob:"LOB"},scClub=r=>r.short&&r.kind==="green"&&(r.chip==="pitch"||r.chip==="sand")?"SW":r.c.club;
 const CLUB_NAME={"WOOD":"3W / 2HY","WOOD 2":"5W / 3HY","GW":"AW"},clubName=nm=>CLUB_NAME[nm]||nm;   // shown everywhere; the stored keys stay WOOD / WOOD 2
 const CLUB_LABEL={"WOOD":"3W / 2HY","WOOD 2":"5W / 3HY","4 IRON":"4 IRON / HY","5 IRON":"5 IRON / HY","6 IRON":"6 IRON / HY","7 IRON":"7 IRON / HY"};   // names stay the keys; labels only in Club Setting
 /* template (13 Nov 2026): built from the driver, written as "under 200 m"; a high handicapper starts at 170 m and every club scales with it */
-const DRV_DEF=170,scaleBag=dr=>DEF_CLUBS.map(([nm,c])=>[nm,Math.round(c*dr/218)]);
+/* default bag by handicap (7 Dec 2026): scaling the LPGA template down from a 218 m driver left the irons far too short for a high
+   handicapper (7 iron 108 m), who loses most of the distance with the driver, not the irons. Carry in metres for a 170 m driver,
+   from the Arccos averages by handicap (total distance less roll, the same source as the comparison table in Club Setting):
+   HCP 16 (Break 90) 7 iron 122 m, HCP 24 (Break 100) 113 m; in between it is interpolated, outside it the nearest table is used.
+   Another driver distance scales the whole bag (driver/170). Replaces the LPGA template (TrackMan 2024, driver 218 yd) of 13 Nov. */
+const DEF16=[["DRIVER",170],["WOOD",158],["WOOD 2",148],["4 IRON",140],["5 IRON",134],["6 IRON",128],["7 IRON",122],["8 IRON",115],["9 IRON",107],["PW",97],["GW",86],["SW",74],["LW",60]],
+  DEF24=[["DRIVER",170],["WOOD",152],["WOOD 2",142],["4 IRON",131],["5 IRON",125],["6 IRON",121],["7 IRON",113],["8 IRON",108],["9 IRON",100],["PW",85],["GW",75],["SW",63],["LW",52]];
+const bagHcp=()=>{try{const t=localStorage.getItem("caddy-hcp-v1");if(t!=null&&t!==""&&+t>=0&&+t<=54)return +t;}catch(e){}return BRK>=100?24:16;};   // same as HCP(), usable before it is defined
+const DRV_DEF=170,scaleBag=dr=>{const t=Math.max(0,Math.min(1,(bagHcp()-16)/8));return DEF16.map(([nm,c],i)=>[nm,Math.round((c+(DEF24[i][1]-c)*t)*dr/170)]);};
 const templateDrv=()=>["hitam","emas"].includes(TEES[teeI]&&TEES[teeI].id)?200:DRV_DEF;   // back tees: a longer hitter's template
 let clubs=scaleBag(templateDrv());
 try{const s=JSON.parse(localStorage.getItem(CKEY)||"null");if(s)clubs.forEach(c=>{if(typeof s[c[0]]==="number")c[1]=s[c[0]];});}catch(e){}
@@ -988,7 +1001,7 @@ function inTrees(n,b){const f=FW[n],mp=C.maps[n-1],g=G[n];if(!f||typeof f==="str
   if(px<0||py<0||px>=f.w||py>=f.h)return false;const k=(py*f.w+px)*4;return f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70&&routeOff(g,b)>12;}   // dark green on the hole's own line is a map artefact (auto maps), not trees
 function treeRun(g,a,T,s0,cv){const f=FW[g.n],mp=C.maps[g.n-1];if(!f||typeof f==="string"||!mp)return 0;const L=dm(g,a[0],a[1],T[0],T[1]);let run=0,runN=0,best=0;
   const Lm=Math.hypot(T[0]-a[0],T[1]-a[1])||1,sh=SHAPES[shape],k=cv?sh.k*Lm*sh.s:0,cx=(a[0]+T[0])/2-(T[1]-a[1])/Lm*k,cy=(a[1]+T[1])/2+(T[0]-a[0])/Lm*k;   // cv: along the draw/fade curve (bend) instead of the straight line
-  for(let s=s0||15;s<=L;s+=1.5){const t=s/L,X=(1-t)*(1-t)*a[0]+2*t*(1-t)*cx+t*t*T[0],Y=(1-t)*(1-t)*a[1]+2*t*(1-t)*cy+t*t*T[1],px=Math.round((X-mp.x)*2),py=Math.round((Y-g.top)*2);
+  for(let s=s0===35&&TEECLR[g.n]||s0||15;s<=L;s+=1.5){const t=s/L,X=(1-t)*(1-t)*a[0]+2*t*(1-t)*cx+t*t*T[0],Y=(1-t)*(1-t)*a[1]+2*t*(1-t)*cy+t*t*T[1],px=Math.round((X-mp.x)*2),py=Math.round((Y-g.top)*2);
     if(px<0||py<0||px>=f.w||py>=f.h){run+=1.5;if(run>best)best=run;continue;}const k=(py*f.w+px)*4;
     if(f.d[k]>215&&f.d[k+1]>215&&f.d[k+2]>215||f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70&&routeOff(g,[X,Y])>12){run+=1.5;if(run>best)best=run;}else run=0;
     if(!C.auto&&f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70){runN+=1.5;if(runN>=12&&runN>best)best=runN;}else runN=0;}   // traced maps (14 Nov 2026, Pangkalan Jati 1): 12 m or more of unbroken trees counts even on the hole's line (the line cuts the dogleg corner)   // trees, or off the hole picture (outside the hole: unknown, trees or OB)
@@ -1008,6 +1021,9 @@ const FW={};
 function loadFW(i){const n=i+1;if(FW[n])return;FW[n]="loading";const im=new Image();
   im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");x.drawImage(im,0,0);
     try{FW[n]={d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height};}catch(e){FW[n]="none";return;}
+    (TREEFIX[n]||[]).forEach(([cx,cy,r])=>{const f=FW[n],mp=C.maps[i],g=G[n],X=(cx-mp.x)*2,Y=(cy-g.top)*2,R=r*2;   // traced trees that are open fairway: read as rough
+      for(let py=Math.max(0,Math.floor(Y-R));py<=Math.min(f.h-1,Y+R);py++)for(let px=Math.max(0,Math.floor(X-R));px<=Math.min(f.w-1,X+R);px++){if((px-X)**2+(py-Y)**2>R*R)continue;const k=(py*f.w+px)*4;
+        if(f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70){f.d[k]=71;f.d[k+1]=138;f.d[k+2]=61;}}});
     Object.keys(ART).forEach(k=>{if(k.startsWith(n+"|"))delete ART[k];});   // terrain picture is cut to the hole once the map picture is read
     if(cur+1===n)render();};
   im.src=C.maps[i].src;}
@@ -1171,8 +1187,10 @@ function advise(n,b,recover,skip,maxc){
   const TE=teeOf(n),atTee=dm(g,b[0],b[1],TE[0],TE[1])<15,pick=(d,cap,sk)=>clubPick(d,cap,sk,atTee?(teeRuleOff?2:true):false);
   const tsk3=teeSkipOf(n,ST,attack),far3=par===3&&!bag().some(([nm,c])=>!tsk3.includes(nm)&&c-C.adj>=D*.98);   // clubs this break allows off the tee
   /* RULE (13 Nov 2026): hard holes play super safe (SI 1-8). No full shot goes at the green:
-     the full shots end on a chip spot just short of the green, then 1 chip and 1 putt for bogey. */
-  const safe=si<=8;
+     the full shots end on a chip spot just short of the green, then 1 chip and 1 putt for bogey.
+     Changed 7 Dec 2026 (Pangkalan Jati 4): only until the shot that should reach the green, one over regulation (par 4: shot 3,
+     par 5: shot 4): that shot goes at the green, for 3 on 2 putts (par 4) or 4 on 2 putts (par 5). */
+  const safe=si<=8&&strokes(peek(n))+ezAhead+1<par-1;
   const chipSpot=(cap,sk)=>{const fb=frontBack(n,b),fe=fb?Math.max(0,D-fb.f):8,a0=Math.atan2(b[1]-P[1],b[0]-P[0]);let best=null;
     for(let left=Math.ceil(fe+4);left<=60;left+=2)for(const ang of [0,-6,6,-12,12,-18,18,-27,27,-36,36,-45,45]){const t=a0+ang*Math.PI/180,T=[P[0]+Math.cos(t)*left*g.scale,P[1]+Math.sin(t)*left*g.scale];
       if(onGreen(n,T)||!landOK(g,T,10))continue;const da=dm(g,b[0],b[1],T[0],T[1]);if(da<30||!atTee&&!missOK(g,b,T))continue;const c=pick(da,cap,sk);if(!c||!shotClear(g,b,T,c.e))continue;
@@ -1278,6 +1296,18 @@ function advise(n,b,recover,skip,maxc){
         const sc=k+Math.abs(ang)*.15;if(!best||sc<best.sc)best={sc,T,da,cl,k};}}
     return best?R("apron",best.T,best.da,best.cl,{left:Math.round(dm(g,best.T[0],best.T[1],P[0],P[1])),near:best.k}):null;};
   if(!direct){const ng=nearGreen();if(ng)return ng;}
+  /* rule (7 Dec 2026, Pangkalan Jati 1): trouble in front of the green and the green out of reach of the clubs the rules allow
+     (the approach about in reach): a layup to a chip spot 8-20 m off the green edge (about 12 m best), beside the
+     trouble rather than in front of it, with a chip on clear of sand, water and trees: the next shot is a chip, not a 30-50 m pitch */
+  const chipFront=()=>{const poly=GREEN[n];if(!poly)return null;const c=[0,0];poly.forEach(q=>{c[0]+=q[0]/poly.length;c[1]+=q[1]/poly.length;});
+    const a0=Math.atan2(b[1]-c[1],b[0]-c[0]);let best=null;
+    for(let ang=-90;ang<=90;ang+=15){const t=a0+ang*Math.PI/180,ux=Math.cos(t)*g.scale,uy=Math.sin(t)*g.scale;let e=0;while(e<80&&inPoly(poly,[c[0]+ux*e,c[1]+uy*e]))e+=.5;   // green edge on this ray
+      for(let k=8;k<=20;k+=3){const T=[c[0]+ux*(e+k),c[1]+uy*(e+k)];if(onGreen(n,T)||!landOK(g,T,8)||inTrees(n,T))continue;
+        const da=dm(g,b[0],b[1],T[0],T[1]);if(da<40)continue;const cl=pick(da,cap,skip);if(!cl||!shotClear(g,b,T,cl.e)||!missOK(g,b,T))continue;
+        let clr=true;for(let q=.05;q<1&&clr;q+=.05){const x=T[0]+(GT[0]-T[0])*q,y=T[1]+(GT[1]-T[1])*q;if(codeAt(g,x,y)&&!onGreen(n,[x,y])||inTrees(n,[x,y]))clr=false;}if(!clr)continue;   // the chip on is clear
+        const sc=Math.abs(k-12)*.3+Math.abs(ang)*.05;if(!best||sc<best.sc)best={sc,T,da,cl,k};}}
+    return best?R("apron",best.T,best.da,best.cl,{left:Math.round(dm(g,best.T[0],best.T[1],P[0],P[1])),near:best.k}):null;};
+  if(!direct&&!atTee){const fb=frontBack(n,b);if(fb&&frontHz(fb)&&DC<=(Math.min(cap,(bag().find(c=>c[0]!=="DRIVER")||[0,0])[1])-C.adj)*MAXP+20){const cf=chipFront();if(cf)return cf;}}   // before the Easy Zone layup
   /* Easy Zone layup (5 Dec 2026, Pangkalan Jati 1 and 4): outside 90 m on a par 4 or 5, away from the tee, the layup is placed so the
      ball is inside 90 m by the last regulation shot (par 5: shot 3, par 4: shot 2), on a spot with a clear line into the green (trees,
      water, sand), best a full wedge (60-90 m) out. With two shots still to go it goes as far as is safe while the zone stays in reach.
@@ -1287,7 +1317,7 @@ function advise(n,b,recover,skip,maxc){
   /* rule (13 Nov 2026): when carrying the bunker/water in front would need a club beyond the rules, lay up short of it,
      30-50 m before the green, and pitch over it */
   if(!direct){const fb=frontBack(n,b),hz=frontHz(fb);
-    if(hz&&fb&&(DC<=(Math.min(cap,(bag().find(c=>c[0]!=="DRIVER")||[0,0])[1])-C.adj)*MAXP+20)){const a0=Math.atan2(GT[1]-b[1],GT[0]-b[0]);let best=null;   // an approach (the green about in reach), not a long way out
+    if(hz&&fb&&(DC<=(Math.min(cap,(bag().find(c=>c[0]!=="DRIVER")||[0,0])[1])-C.adj)*MAXP+20)){const cf=chipFront();if(cf)return cf;const a0=Math.atan2(GT[1]-b[1],GT[0]-b[0]);let best=null;   // an approach (the green about in reach), not a long way out
       for(let gap=30;gap<=50;gap+=4)for(const ang of [0,-5,5,-10,10,-15,15]){const dl=fb.f-gap;if(dl<40)continue;const t=a0+ang*Math.PI/180,T=[b[0]+Math.cos(t)*dl*g.scale,b[1]+Math.sin(t)*dl*g.scale];
         if(!landOK(g,T)||!missOK(g,b,T))continue;{const dp=dm(g,T[0],T[1],GT[0],GT[1]),cp2=clubPick(dp,1e9,new Set(["DRIVER"]))||clubPick(dp,1e9,new Set(["DRIVER"]),2);if(!shotClear(g,T,GT,cp2?cp2.e:dp/.9))continue;}   /* the pitch over from there must be clear (water: 75% rule) */const c=pick(dl,Math.min(cap,FM),skip);if(!c||!shotClear(g,b,T,c.e))continue;
         const sc=Math.abs(gap-38)*.5+Math.abs(ang)*.6;if(!best||sc<best.sc)best={sc,T,dl,c};}
@@ -1425,6 +1455,7 @@ function teeOf(n,ti){const g=G[n],i=ti==null?teeI:ti,t=TEES[i],ref=C.base?C.base
   const d=(ref-t.m[n-1])*g.scale,q=g.land[0]||g.pin,L=Math.hypot(q[0]-g.tee[0],q[1]-g.tee[1])||1;
   return[g.tee[0]+(q[0]-g.tee[0])/L*d,g.tee[1]+(q[1]-g.tee[1])/L*d];}
 let sim=false,simBall={};   // simulation mode: a separate ball per hole, never saved
+let simPlan=null,hdrag=null;   // simulation: the whole plan as draggable landing spots (7 Dec 2026)
 const ballOf=n=>{if(sim&&simBall[n])return simBall[n];const h=peek(n);return h.log.length&&h.ball||teeOf(n);};   // before the first recorded shot the ball is always on the tee box
 const m0=v=>Math.round(v);
 /* Map view zooms in as the ball gets closer to the hole. Z = view width / full width, so overlay marks keep their screen size. */
@@ -1645,15 +1676,42 @@ $("ezBtn").setAttribute("aria-pressed",EZON);$("ezBtn").addEventListener("click"
 $("mapCredit").textContent=(C.auto?"© OpenStreetMap contributors · ":"")+"Citra: Esri"+(C.dem?" · Elevasi: DEMNAS BIG":"");
 if("serviceWorker" in navigator&&/^(https:|http:\/\/localhost)/.test(location.href))navigator.serviceWorker.register("sw.js").catch(()=>{});   // works offline after the first visit
 if(location.protocol!=="file:")loadTerrain();
+/* simulation plan (7 Dec 2026): in Simulasi every shot of the caddy's plan is on the map at once, each landing spot a handle.
+   Dragging a spot updates the distance and club of the shot into it and of the shot after it as it moves; on release the caddy
+   plans the rest of the hole again from the new spot, so a golfer can try another way round. Never saved. */
+function simBuild(n,b){const g=G[n],TE=teeOf(n),atTee=dm(g,b[0],b[1],TE[0],TE[1])<15,pts=[];
+  if(rec&&rec.kind!=="putt"){pts.push(rec.T.slice());nextShots(n,rec.T,rec.c&&rec.c.club,atTee,b).forEach(({r})=>pts.push(r.T.slice()));}
+  return{n,b:b.join(),pts};}
+function simClub(n,a,T,first){const g=G[n],TE=teeOf(n),tee=first&&dm(g,a[0],a[1],TE[0],TE[1])<15,d=dm(g,a[0],a[1],T[0],T[1]);
+  return clubPick(d,1e9,new Set(tee?[]:["DRIVER"]),tee?2:false);}
+function simReplan(i){const n=simPlan.n,b=ballOf(n),pts=simPlan.pts,a=i?pts[i-1]:b,c=simClub(n,a,pts[i],i===0);
+  simPlan.pts=pts.slice(0,i+1).concat(nextShots(n,pts[i],c&&c.club,false,a).map(({r})=>r.T.slice()));}
+function simDraw(n,b){const g=G[n],P=g.pin,pts=simPlan.pts,done=strokes(peek(n));let h="",a=b;const used=[];
+  pts.forEach((T,i)=>{const d=dm(g,a[0],a[1],T[0],T[1]),c=simClub(n,a,T,i===0),wet=codeAt(g,T[0],T[1]),bad=!c&&d>=40||c&&!shotClear(g,a,T,c.e)||wet===2,
+      ln='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+T[0].toFixed(1)+'" y2="'+T[1].toFixed(1)+'" ';
+    h+=ln+'stroke="#123a4f" stroke-opacity=".4" stroke-width="'+zx(8)+'" stroke-linecap="round"/>'+ln+'stroke="'+(bad?"#e8704f":"#ffc400")+'" stroke-width="'+zx(4.5)+'" stroke-dasharray="'+zx(14)+' '+zx(8)+'" stroke-linecap="round"/>';
+    const left=dm(g,T[0],T[1],P[0],P[1]),ct=c?clubName(c.club)+(c.pw<90?" "+c.pw+"%":""):d<40?(d<=25?"chip":"pitch"):"terlalu jauh",
+      warn=wet===2?" · air!":wet===1?" · bunker":c&&!shotClear(g,a,T,c.e)?" · lewat pohon/air":"";
+    let ly=T[1]-30*Z;while(used.some(u=>Math.abs(u[0]-T[0])<240*Z&&Math.abs(u[1]-ly)<46*Z))ly-=46*Z;used.push([T[0],ly]);
+    h+=thinLabel(T[0],ly,ordShot(done+i+1)+" · "+m0(d)+" m · "+ct+warn);
+    if(left>=5)h+=thinLabel(T[0],ly+22*Z,"sisa "+m0(left)+" m");
+    a=T;});
+  pts.forEach((T,i)=>{h+='<circle class="simh" data-i="'+i+'" cx="'+T[0].toFixed(1)+'" cy="'+T[1].toFixed(1)+'" r="'+zx(17)+'" fill="#fff" fill-opacity=".9" stroke="#123a4f" stroke-width="'+zx(5)+'" style="cursor:grab;touch-action:none"/>'+
+    '<circle cx="'+T[0].toFixed(1)+'" cy="'+T[1].toFixed(1)+'" r="'+zx(7)+'" fill="#ffc400" pointer-events="none"/>';});
+  const end=pts.length?pts[pts.length-1]:b;
+  if(Math.hypot(P[0]-end[0],P[1]-end[1])/g.scale>=5)h+='<line x1="'+end[0]+'" y1="'+end[1]+'" x2="'+P[0]+'" y2="'+P[1]+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(12)+' '+zx(9)+'"/>';
+  return h;}
 function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   const zoomed=zoomOverride==null?D<=150:zoomOverride,land=rec&&rec.kind!=="putt"?[rec.T]:[];
-  const FB=fullBox(n);if(manualVB)setView(manualVB,true);else if(!zoomed&&land.length&&zoomOverride==null){const T=land[0],L=dm(g,T[0],T[1],P[0],P[1])||1,k=Math.min(1,40/L);   // a long shot (14 Nov 2026): zoom a little toward the landing spot, 40 m past it still in view
+  const FB=fullBox(n);if(manualVB)setView(manualVB,true);else if(sim)setView(FB);else if(!zoomed&&land.length&&zoomOverride==null){const T=land[0],L=dm(g,T[0],T[1],P[0],P[1])||1,k=Math.min(1,40/L);   // a long shot (14 Nov 2026): zoom a little toward the landing spot, 40 m past it still in view
     setView(viewFor(g,[b,[b[0],b[1]+45*g.scale],T,[T[0]+(P[0]-T[0])*k,T[1]+(P[1]-T[1])*k]],FB,FB[3]*.7));}
   else setView(zoomed?viewFor(g,(D>150?[b]:[b,P]).concat(land),FB):FB);   // far away a manual zoom frames ball and landing
   $("zoomBtn").setAttribute("aria-pressed",zoomOverride!=null||!!manualVB);$("zoomBtn").textContent=zoomed||manualVB?"Zoom out":"Zoom";
   drawTerrain(n,g);
   let h=rings(n,g,D);
-  if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
+  if(sim&&(!simPlan||simPlan.n!==n||simPlan.b!==b.join()))simPlan=simBuild(n,b);
+  if(sim&&simPlan.pts.length)h+=simDraw(n,b);
+  else if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
     let end=rec.T;const used=[[X,Y-14*Z],[X,Y+34*Z]];   // label spots taken, so follow-up labels do not stack
     const done=strokes(peek(n));let k=done+1;
     nextShots(n,rec.T,rec.c&&rec.c.club,done===0,b).forEach(({a,r})=>{const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
@@ -2044,6 +2102,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
   }
   $("card").innerHTML=html;$("resbar").innerHTML=resHTML;$("resbar").classList.toggle("swap",resHTML.startsWith('<div class="dist'));
   $("mulBtn").hidden=sim||!(h.log.length||h.putts!=null)||!!$("card").querySelector(".dial .mul,.puttc .pmul");   // in the ring when the ring is shown
+  $("resetBtn").hidden=sim?!simBall[n]&&!(simPlan&&simPlan.moved):!(h.log.length||h.putts!=null);
   $("antriBtn").hidden=sim||h.log.length>0||h.putts!=null||sc!=null;
   $("gpsBtn").hidden=sim||!h.log.length||h.putts!=null||sc!=null||!C.pxmap||!C.pxmap[n]||!navigator.geolocation;
   document.querySelector(".map").classList.toggle("has-antri",!$("antriBtn").hidden);   // status panel stays below the cat   // mulligan = take the last shot (or the putts) back
@@ -2113,8 +2172,21 @@ map.addEventListener("click",ev=>{if(dragged){dragged=false;return;}const n=cur+
   h.ball=clampB(g,[q.x,q.y]);lieSel=null;note="";save();render();});
 
 window.addEventListener("resize",()=>{VB=null;manualVB=null;drawMap(cur+1,ballOf(cur+1));});
-$("simBtn").addEventListener("click",()=>{sim=!sim;simBall={};picked=null;penOpen=false;$("simBtn").setAttribute("aria-pressed",sim);$("simBtn").textContent=sim?"Simulasi ON":"Simulasi";render();});
+$("simBtn").addEventListener("click",()=>{sim=!sim;simBall={};simPlan=null;picked=null;penOpen=false;$("simBtn").setAttribute("aria-pressed",sim);$("simBtn").textContent=sim?"Simulasi ON":"Simulasi";render();});
 $("mulBtn").addEventListener("click",()=>undo());
+$("resetBtn").addEventListener("click",()=>{const n=cur+1;
+  if(sim){delete simBall[n];simPlan=null;render();return;}   // simulation: back to the tee and the caddy's own plan
+  if(!confirm("Reset hole "+n+"? Semua pukulan dan putt di hole ini dihapus."))return;
+  state.holes[n]={log:[],putts:null,adj:0,ball:null};note="";picked=null;clubSel=null;lieSel=null;penOpen=false;save();render();});
+/* simulation handles: drag a landing spot (capture phase, before the map's own pan gesture) */
+const svgPt=ev=>{const p=map.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(map.getScreenCTM().inverse());};
+map.addEventListener("pointerdown",ev=>{const t=sim&&simPlan&&ev.target.closest&&ev.target.closest(".simh");if(!t)return;
+  ev.stopImmediatePropagation();ev.preventDefault();hdrag={i:+t.dataset.i,id:ev.pointerId,raf:0};manualVB=VB.slice();map.setPointerCapture(ev.pointerId);},true);
+map.addEventListener("pointermove",ev=>{if(!hdrag||ev.pointerId!==hdrag.id)return;ev.stopImmediatePropagation();const n=cur+1,q=svgPt(ev);
+  simPlan.pts[hdrag.i]=clampB(G[n],[q.x,q.y]);if(!hdrag.raf)hdrag.raf=requestAnimationFrame(()=>{if(hdrag)hdrag.raf=0;drawMap(n,ballOf(n));});},true);
+const hlift=ev=>{if(!hdrag||ev.pointerId!==hdrag.id)return;ev.stopImmediatePropagation();cancelAnimationFrame(hdrag.raf);const i=hdrag.i;hdrag=null;dragged=true;   // no tap after a drag
+  simPlan.moved=1;simReplan(i);render();};
+map.addEventListener("pointerup",hlift,true);map.addEventListener("pointercancel",hlift,true);
 /* stand at the ball, tap: the ball moves to the GPS fix; the fix is kept with the next recorded shot for the replay and stats */
 $("gpsBtn").addEventListener("click",()=>{const n=cur+1,bt=$("gpsBtn");bt.disabled=true;bt.textContent="📍 Mencari…";
   navigator.geolocation.getCurrentPosition(pos=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";
@@ -2230,15 +2302,18 @@ async function push(){if(writing){again=true;return;}writing=true;
   }catch(e){}
 })();
 
+/* no bag of their own yet: the default follows the tee colour (driver), the break and the handicap */
+function defBagSync(saved){if(saved===undefined)try{saved=!!localStorage.getItem(CKEY);}catch(e){saved=false;}if(saved)return;
+  const t=scaleBag(templateDrv());if(t.some(([nm,c])=>carryOf(nm)!==c)){clubs=t;drvRef=carryOf("DRIVER");}}
 function showTee(){const t=TEES[teeI];
   let saved=false;try{saved=!!localStorage.getItem(CKEY);}catch(e){}
-  if(!saved&&carryOf("DRIVER")!==templateDrv()){clubs=scaleBag(templateDrv());drvRef=carryOf("DRIVER");}   // template follows the tee colour
+  defBagSync(saved);
   $("teeDot").style.background=t.fill;$("teeName").textContent=t.name;$("brand").textContent=C.name;document.title="Parkutut Caddy · "+C.name;}
 $("teeBtn").addEventListener("click",()=>{teeI=(teeI+1)%TEES.length;try{localStorage.setItem("caddy-tee-v1",TEES[teeI].id);}catch(e){}showTee();render();});
 showTee();
 fromHash();
 /* ---------- start menu: course, break target, tee colour, club distances, then tee off ---------- */
-function setBreak(b){BRK=b;GOAL=b-1;try{localStorage.setItem("caddy-break-v1",BRK);}catch(e){}}
+function setBreak(b){BRK=b;GOAL=b-1;try{localStorage.setItem("caddy-break-v1",BRK);}catch(e){}defBagSync();}
 function setTee(i){teeI=i;try{localStorage.setItem("caddy-tee-v1",TEES[i].id);}catch(e){}showTee();}
 function renderStart(){document.querySelectorAll("#stHoles [data-h]").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.h===ROUND));$("stCourseName").textContent=C.name+" · "+(ROUND===9?"9 hole":"18 hole · par "+H18.reduce((a,h)=>a+h[0],0));
   $("stBreak").innerHTML=BREAKS.map(b=>'<button type="button" data-brk="'+b+'" aria-pressed="'+(b===BRK)+'">Break '+b+'</button>').join("");
@@ -2281,7 +2356,7 @@ $("cList").addEventListener("click",ev=>{const b=ev.target.closest("[data-ok]");
   if(b.dataset.ok!==C.id){try{localStorage.setItem("caddy-course-v1",b.dataset.ok);}catch(e){}location.hash="";location.reload();}});
 $("courseList").addEventListener("click",ev=>{if(ev.target===$("courseList"))$("courseList").hidden=true;});
 $("stHoles").addEventListener("click",ev=>{const x=ev.target.closest("[data-h]");if(!x)return;ROUND=+x.dataset.h;try{localStorage.setItem("caddy-holes-v1",ROUND);}catch(e){}renderStart();});
-$("stHcp").addEventListener("input",ev=>{const t=ev.target.value.trim(),v=Math.round(+t);try{if(t===""||!(v>=0&&v<=54))localStorage.removeItem("caddy-hcp-v1");else localStorage.setItem("caddy-hcp-v1",v);}catch(e){}MYHCP=hcpRead();$("stHcpNote").textContent=MYHCP!=null?"":"kosong = "+(BRK>=100?24:16)+" (Break "+BRK+")";needLine();});
+$("stHcp").addEventListener("input",ev=>{const t=ev.target.value.trim(),v=Math.round(+t);try{if(t===""||!(v>=0&&v<=54))localStorage.removeItem("caddy-hcp-v1");else localStorage.setItem("caddy-hcp-v1",v);}catch(e){}MYHCP=hcpRead();defBagSync();$("stHcpNote").textContent=MYHCP!=null?"":"kosong = "+(BRK>=100?24:16)+" (Break "+BRK+")";needLine();});
 $("stBreak").addEventListener("click",ev=>{const b=ev.target.closest("[data-brk]");if(b){setBreak(+b.dataset.brk);renderStart();}});
 $("stTee").addEventListener("click",ev=>{const b=ev.target.closest("[data-tee]");if(b){setTee(+b.dataset.tee);renderStart();}});
 $("stClubs").addEventListener("click",openClubs);

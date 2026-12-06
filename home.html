@@ -116,6 +116,29 @@ html{scroll-behavior:smooth}
 .end .btn{position:relative;min-width:240px}
 footer{position:relative;margin-top:-70px;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px));color:var(--ink2);font-size:13px;text-align:center}
 .credit{font:inherit;color:var(--ink2);background:none;border:0;padding:8px;cursor:pointer;line-height:1.4}.credit b{color:var(--sea)}
+/* phone: the whole home page fits one screen (7 Dec 2026): smaller hero picture, buttons side by side, steps and feature tiles
+   compact (tiles show the name only), and no closing call to action (the hero already has "Main Sekarang") */
+@media (max-width:759px){
+  .top{padding-bottom:2px}.logo img{width:40px;height:40px}.logo b{font-size:30px}
+  .hart{height:128px}
+  .hero{padding-bottom:0}
+  .hero h1{font-size:27px}.hero h1 span::after{bottom:-4px;height:7px}
+  .lead{margin-top:8px;font-size:14px;line-height:1.35}
+  .ctas{margin-top:12px;flex-wrap:nowrap;gap:8px}
+  .btn.main{flex:1 1 60%;min-height:48px;font-size:17px;padding:0 12px}.btn.ghost{flex:1 1 40%;min-height:48px;font-size:15px;padding:0 10px}
+  .cara{margin-top:12px;padding:10px 12px 10px;gap:8px}
+  .cara h2{font-size:19px;padding-bottom:6px}.cara h2 br{display:none}.cara h2 i{height:5px}
+  .sic{width:46px;height:40px}.sic svg{width:30px;height:30px}.sic b{width:20px;height:20px;font-size:11px;left:-4px;top:-4px}
+  .steps h3{font-size:13px}.steps p{font-size:11px}.pars{font-size:10px;padding:1px 6px}
+  .fit{margin-top:12px}.fit h2{margin-bottom:8px;font-size:17px}
+  .tiles{grid-template-columns:repeat(6,1fr);gap:8px}
+  .tile,.tile:last-child{grid-column:span 2;grid-template-columns:1fr;justify-items:center;text-align:center;gap:4px;padding:8px 4px}
+  .tile:nth-child(4){grid-column:2/span 2}.tile:last-child{grid-column:4/span 2}
+  .ico{width:34px;height:34px;font-size:20px}.ico svg{width:20px;height:20px}
+  .tile h3{font-size:14px}.tile p{display:none}.beta{display:block;margin:2px auto 0;width:max-content;font-size:8.5px}
+  .end{display:none}
+  footer{margin-top:6px;font-size:12px}.credit{padding:4px}
+}
 @media (min-width:760px){
   .nav{display:flex;margin-right:12px}
   .logo{margin-right:auto}
@@ -168,7 +191,7 @@ footer{position:relative;margin-top:-70px;padding:0 16px calc(14px + env(safe-ar
 </header>
 <main class="wrap">
   <section class="cara" id="cara" aria-labelledby="caraT">
-    <h2 id="caraT">Cara Main<br>Easy Zone<i></i></h2>
+    <h2 id="caraT">Cara Main<br> Easy Zone<i></i></h2>
     <ol class="steps">
       <li><span class="sic" style="--c:#c9ec7a" aria-hidden="true"><b style="--n:#2c8a9a">1</b><svg width="34" height="34" viewBox="0 0 48 48"><ellipse cx="24" cy="38" rx="20" ry="7" fill="#9fd65a"/><ellipse cx="24" cy="38" rx="11" ry="3.5" fill="#dcf27a"/><path d="M22 38V8" stroke="#123a4f" stroke-width="2.6" stroke-linecap="round"/><path d="M23 8l14 5-14 5z" fill="#14586c"/></svg></span>
         <h3>Masuk Easy Zone</h3><p>≤90 m dari bendera, sesuai par</p><span class="pars">Par 3 · 4 · 5</span></li>
