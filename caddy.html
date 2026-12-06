@@ -986,13 +986,9 @@ function forcedShort(n,a,T){if(!a)return false;const g=G[n],P=g.pin,L=dm(g,a[0],
   return FORCED[key]=true;}
 function inTrees(n,b){const f=FW[n],mp=C.maps[n-1],g=G[n];if(!f||typeof f==="string"||!mp)return false;const px=Math.round((b[0]-mp.x)*2),py=Math.round((b[1]-g.top)*2);
   if(px<0||py<0||px>=f.w||py>=f.h)return false;const k=(py*f.w+px)*4;return f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70&&routeOff(g,b)>12;}   // dark green on the hole's own line is a map artefact (auto maps), not trees
-/* ball flight (7 Dec 2026, same as the calibrated round simulator): the ball is low enough to hit trees only for the first 20% of its
-   flight (a drive is about 10 m up by then) and the last 10% (coming down); in between it flies over a tree line */
-const TREELOW=[.2,.1];
 function treeRun(g,a,T,s0,cv){const f=FW[g.n],mp=C.maps[g.n-1];if(!f||typeof f==="string"||!mp)return 0;const L=dm(g,a[0],a[1],T[0],T[1]);let run=0,runN=0,best=0;
   const Lm=Math.hypot(T[0]-a[0],T[1]-a[1])||1,sh=SHAPES[shape],k=cv?sh.k*Lm*sh.s:0,cx=(a[0]+T[0])/2-(T[1]-a[1])/Lm*k,cy=(a[1]+T[1])/2+(T[0]-a[0])/Lm*k;   // cv: along the draw/fade curve (bend) instead of the straight line
-  for(let s=s0||15;s<=L;s+=1.5){if(s>Math.max(s0||15,L*TREELOW[0])&&s<L*(1-TREELOW[1])){run=0;runN=0;continue;}   // high in the air: over the trees
-    const t=s/L,X=(1-t)*(1-t)*a[0]+2*t*(1-t)*cx+t*t*T[0],Y=(1-t)*(1-t)*a[1]+2*t*(1-t)*cy+t*t*T[1],px=Math.round((X-mp.x)*2),py=Math.round((Y-g.top)*2);
+  for(let s=s0||15;s<=L;s+=1.5){const t=s/L,X=(1-t)*(1-t)*a[0]+2*t*(1-t)*cx+t*t*T[0],Y=(1-t)*(1-t)*a[1]+2*t*(1-t)*cy+t*t*T[1],px=Math.round((X-mp.x)*2),py=Math.round((Y-g.top)*2);
     if(px<0||py<0||px>=f.w||py>=f.h){run+=1.5;if(run>best)best=run;continue;}const k=(py*f.w+px)*4;
     if(f.d[k]>215&&f.d[k+1]>215&&f.d[k+2]>215||f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70&&routeOff(g,[X,Y])>12){run+=1.5;if(run>best)best=run;}else run=0;
     if(!C.auto&&f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70){runN+=1.5;if(runN>=12&&runN>best)best=runN;}else runN=0;}   // traced maps (14 Nov 2026, Pangkalan Jati 1): 12 m or more of unbroken trees counts even on the hole's line (the line cuts the dogleg corner)   // trees, or off the hole picture (outside the hole: unknown, trees or OB)
@@ -1396,17 +1392,17 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
   const lie=atTee?"tee":codeAt(g,b[0],b[1])===1?"bunker":inTrees(n,b)||fwAt(n,b[0],b[1])===false?"rough":"fairway";
   const lim=recover?(carryOf("7 IRON")||140):1e9,ST=STRAT[BRK]||STRAT[90],tsk=atTee?teeSkipOf(n,ST,H18[n-1][1]>=ST.attackSI):[],cl=bag().filter(([nm,c])=>c<=lim&&!(skip&&skip.has(nm))&&(atTee?!tsk.includes(nm):nm!=="DRIVER")).map(([nm,c])=>[nm,c-C.adj]);   // off the tee: only the clubs the break allows (driver always)
   const cands=[],add=(kind,T,e,nm)=>{const dl=dm(g,b[0],b[1],T[0],T[1]);cands.push({kind,T,e,nm,dl});};
-  for(const[nm,e] of cl){const lo=atTee?.9:WEDGE.test(nm)?WFULL:MINPW,hi=atTee?1:MAXP;if(DC>=e*lo&&DC<=e*hi&&shotClear(g,b,GT,e))add("green",GT,e,nm);}   // at the centre of the green
+  for(const[nm,e] of cl){const lo=atTee?.9:WEDGE.test(nm)?WFULL:MINPW,hi=atTee?1:MAXP;if(DC>=e*lo&&DC<=e*hi&&shotClear(g,b,GT,e)&&!(atTee&&treeRun(g,b,GT,35)>=6))add("green",GT,e,nm);}   // at the centre of the green
   if(!(atTee&&par===3)){const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];
     for(const[nm,e] of cl)for(const fr of atTee?[.95,1]:[.85,.95]){const Ld=e*fr,T0=along(rt,Ld*g.scale);if(!T0)continue;   // along the hole
       const T1=along(rt,(Ld+2)*g.scale)||T0,ll=Math.hypot(T1[0]-T0[0],T1[1]-T0[1])||1,px=-(T1[1]-T0[1])/ll,py=(T1[0]-T0[0])/ll;
       for(const o of [0,-10,10,-20,20]){const T=[T0[0]+px*o*g.scale,T0[1]+py*o*g.scale];if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T)||dm(g,T[0],T[1],P[0],P[1])<10)continue;
-        const dl=dm(g,b[0],b[1],T[0],T[1]);if(dl>e*(atTee?1:MAXP)||dl<e*(atTee?.85:MINPW)||!shotClear(g,b,T,e))continue;add(atTee?"tee":"layup",T,e,nm);}}
+        const dl=dm(g,b[0],b[1],T[0],T[1]);if(dl>e*(atTee?1:MAXP)||dl<e*(atTee?.85:MINPW)||!shotClear(g,b,T,e)||atTee&&treeRun(g,b,T,35)>=6)continue;add(atTee?"tee":"layup",T,e,nm);}}
     if(!atTee){const a0=Math.atan2(b[1]-P[1],b[0]-P[0]),sk=new Set([...(skip||[]),"DRIVER"]);   // into the Easy Zone and just outside it
       for(const rr of [30,45,60,75,90,110,130])if(rr<D-25)for(const ang of [-24,-12,0,12,24]){const t=a0+ang*Math.PI/180,T=[P[0]+Math.cos(t)*rr*g.scale,P[1]+Math.sin(t)*rr*g.scale];
         if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T))continue;const c=clubPick(dm(g,b[0],b[1],T[0],T[1]),lim,sk);if(!c||!shotClear(g,b,T,c.e))continue;add("layup",T,c.e,c.club);}}}
   const lieT=atTee?"tee":lie,score=x=>evShot(n,b,x.T,x.e,lieT,Vb)+(x.kind==="green"||onGreen(n,x.T)?0:evLine(n,x.T)+evHill(n,x.T));
-  const e0=r0.c&&(r0.c.e||carryOf(r0.c.club)-C.adj),ev0=e0>0?score({kind:r0.kind,T:r0.T,e:e0}):1e9;let best=null;
+  const e0=r0.c&&(r0.c.e||carryOf(r0.c.club)-C.adj),ev0=e0>0?score({kind:r0.kind,T:r0.T,e:e0})+(atTee&&treeRun(g,b,r0.T,35)>=6?1:0):1e9;let best=null;   // a tee line through trees (past the tee strips) loses to any clear one
   for(const x of cands){x.ev=score(x);if(!best||x.ev<best.ev)best=x;}
   let out=r0;
   if(best&&best.ev<ev0-EV.margin){const c={club:best.nm,e:best.e,pw:Math.round(best.dl/best.e*100)},R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});
