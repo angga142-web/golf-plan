@@ -1115,28 +1115,13 @@ function teeNeed(n){const g=G[n],b=teeOf(n),P=g.pin,ST=STRAT[BRK]||STRAT[90],att
 const SHOW_ON=false;   // ON button hidden for now (12 Nov 2026), the user is rethinking where it goes
 let teeRuleOff=false,wedgeRelax=false,ezAhead=0;const WETC={};   // ezAhead: planned shots before this one (follow-up line, tee simulation)   // wedgeRelax: no full wedge fits (gap between two wedges), allow a part swing rather than a punch
 /* Strategy per break (11 Nov 2026). Club limits are named clubs, so they follow each player's own distances.
-   100: nothing longer than a 5 iron off the tee (no woods or 4 iron; the driver only on a super-wide hole, see driverOK), nothing longer than a 7 iron into a green, layups with a 5 iron at most, never attack.
-   90:  no 3 wood off the tee (driver only on a super-wide hole, see driverOK; Wood 2 / hybrid allowed), into the green up to a 6 iron (8 iron when the front is guarded),
+   100: nothing longer than a 5 iron off the tee (no woods or 4 iron; the driver allowed, expected score decides), nothing longer than a 7 iron into a green, layups with a 5 iron at most, never attack.
+   90:  no 3 wood off the tee (driver allowed, expected score decides; Wood 2 / hybrid allowed), into the green up to a 6 iron (8 iron when the front is guarded),
         layups up to the Wood 2; SI 16-18 may attack: 3 wood off the tee and up to a 4 iron into the green.
    (Break 80 was removed on 5 Dec 2026: out of the target market.) */
-/* DRIVER RULE (6 Dec 2026): the driver goes off the tee (Break 90 and 100) only on a super-wide hole, ready for a slice and a hook:
-   around its landing (85-105% of its carry along the hole, aimed up to 24 m either side of the line) a strip as wide as the driver's
-   miss for the player's handicap each side (the miss oval's half width, about 23 m at HCP 16) has no trees, water, sand or edge of
-   the map, at least half of it is fairway, and no point of it is more than 3 m above or below the aim point (DEMNAS). */
-const DRV={};
-function driverOK(n){if(!carryOf("DRIVER")||H18[n-1][0]<4||typeof FW[n]!=="object")return false;   // the map picture is not read yet: no driver (not cached)
-  const key=[n,teeI,HCP(),carryOf("DRIVER"),C.adj,terrain?1:0].join("|");if(key in DRV)return DRV[key];
-  const g=G[n],P=g.pin,b=teeOf(n),rt=[b,...g.land.filter(q=>dm(g,b[0],b[1],q[0],q[1])>20),P],e=carryOf("DRIVER")-C.adj,W=missOval(b,along(rt,e*g.scale)||P,e,"tee").R/1.2;
-  for(const aim of [0,-8,8,-16,16,-24,24]){let ok=true,fw=0,tot=0;
-    for(const fr of [.85,.95,1.05]){if(!ok)break;const T0=along(rt,e*fr*g.scale);if(!T0){ok=false;break;}const T1=along(rt,(e*fr+2)*g.scale)||T0,ll=Math.hypot(T1[0]-T0[0],T1[1]-T0[1])||1,px=-(T1[1]-T0[1])/ll,py=(T1[0]-T0[0])/ll;
-      const C0=[T0[0]+px*aim*g.scale,T0[1]+py*aim*g.scale],z0=terrain?elevationAt(n,C0):null;
-      for(let o=-W;o<=W+.1;o+=W/6){const X=[C0[0]+px*o*g.scale,C0[1]+py*o*g.scale];tot++;
-        if(evOut(g,X)||codeAt(g,X[0],X[1])||inTrees(n,X)){ok=false;break;}if(fwAt(n,X[0],X[1])!==false)fw++;
-        if(z0!=null){const z=elevationAt(n,X);if(z!=null&&Math.abs(z-z0)>3){ok=false;break;}}}}
-    if(ok&&fw>=tot/2)return DRV[key]=true;}
-  return DRV[key]=false;}
-/* clubs left out off the tee: the break's list, with the driver out unless driverOK, and in (also at Break 100) when it is */
-function teeSkipOf(n,ST,attack){const base=((attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[]).filter(nm=>nm!=="DRIVER");return driverOK(n)?base:[...base,"DRIVER"];}
+/* clubs left out off the tee: the break's list, but the driver is always allowed (also at Break 100): expected score decides when it is worth it
+   (7 Dec 2026, replaces the super-wide-hole driver rule: with the miss model below the fixed rule cost 2-4 strokes a round) */
+function teeSkipOf(n,ST,attack){return((attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[]).filter(nm=>nm!=="DRIVER");}
 const STRAT={100:{teeSkip:["DRIVER","WOOD","WOOD 2","4 IRON"],appClear:"7 IRON",appGuard:"7 IRON",layMax:"5 IRON",attackSI:99},
   90:{teeSkip:["WOOD"],teeSkipAttack:[],appClear:"6 IRON",appGuard:"8 IRON",appAttack:"4 IRON",layMax:"WOOD 2",attackSI:16}};
 /* carry of a named club; when the player does not carry it, the next shorter club they do carry */
@@ -1349,7 +1334,9 @@ function adviseAfter(n,b,recover,skip,prev,afterTee,from){const maxc=from&&!afte
    the strokes a golfer of that handicap needs from there (fairway, rough, sand, trees, green; water and OB add the penalty).
    The rule-based shot stays unless another is worth EV.margin strokes or more. Chips and putts keep their own rules. */
 const EV={mode:2,margin:.05};let evQuiet=0;const EVC=new Map();
-const EVM={mis:.06,misLong:.8,big:.08,bigW:[35,60],right:.6,wide:.3,chunk:.08,ob:.55};
+/* miss model (7 Dec 2026, from a Shot Scope-calibrated model of a 15 handicap: driver 220 yd, 6.5 deg offline, 1 drive in 20 a wild miss
+   20-45 yd past the normal pattern, 1 in 20 mishit about half as far; only about 1 in 5 wild misses is lost/OB). Scaled by (HCP/16)^2. */
+const EVM={mis:.05,misLong:0,misT:[.4,.6],big:.055,bigW:[40,65],right:.6,wide:.3,chunk:.08,ob:.2};
 const EV_FW=[[0,2],[5,2.1],[15,2.35],[30,2.5],[45,2.6],[60,2.68],[90,2.78],[110,2.85],[130,2.92],[150,3],[170,3.1],[190,3.22],[210,3.35],[230,3.48],[260,3.68],[300,3.9],[350,4.1],[400,4.3],[450,4.55],[500,4.8]];   // tour average from the fairway (m)
 const EV_PUTT=[[0,1],[.5,1],[1,1.05],[2,1.3],[3,1.5],[5,1.75],[8,1.9],[12,2.02],[18,2.15],[25,2.28],[35,2.45]];
 const EV_Z=(()=>{const o=[];for(let i=1;i<=24;i++){let h2=0,f=.5,k=i;while(k){h2+=f*(k%2);k>>=1;f/=2;}let h3=0;f=1/3;k=i;while(k){h3+=f*(k%3);k=Math.floor(k/3);f/=3;}
@@ -1370,7 +1357,7 @@ function evShot(n,b,T,e,lie,Vb){const g=G[n],D=Math.max(1,dm(g,b[0],b[1],T[0],T[
   const pc=D<73&&D>=8?Math.min(.5,EVM.chunk*hk):0,pm=e>90?Math.min(.5,EVM.mis*hk*(1+EVM.misLong*lk)):0,pb=lk>0?Math.min(.4,EVM.big*hk*lk):0;
   const wc=pc,wm=(1-pc)*pm,wb=(1-pc)*(1-pm)*pb,wn=1-wc-wm-wb;let s=0;
   if(wc)s+=wc*(.6*V(at(.45,0))+.4*V(at(1.5,0)));   // chunked short, or skulled long
-  if(wm)s+=wm*(V(at(.3,0))+V(at(.45,0))+V(at(.6,0)))/3;   // mishit
+  {const mt=EVM.misT||[.2,.7],mm=(mt[0]+mt[1])/2,hw=(mt[1]-mt[0])/3;if(wm)s+=wm*(V(at(mm-hw,0))+V(at(mm,0))+V(at(mm+hw,0)))/3;}   // mishit
   if(wb){const w=(EVM.bigW[0]+EVM.bigW[1])/2*sc;s+=wb*(EVM.ob*(1+Vb)+(1-EVM.ob)*(EVM.right*V(at(.9,w))+(1-EVM.right)*V(at(.9,-w))));}   // big slice / hook
   const wide=1+EVM.wide*lk,c=[T[0]+(o.c[0]-T[0])*f,T[1]+(o.c[1]-T[1])*f],a=o.deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);let sn=0;
   for(const[z1,z2] of EV_Z){const dx=z1*o.rx*f/1.25,dy=z2*o.ry*f/1.25*wide;sn+=V([c[0]+dx*ca-dy*sa,c[1]+dx*sa+dy*ca]);}
@@ -1391,7 +1378,7 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
   if(EVC.has(key))return EVC.get(key);if(EVC.size>4000)EVC.clear();
   const D=dm(g,b[0],b[1],P[0],P[1]),GT=GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]),h=H/18,Vb=evBase(D,h);
   const lie=atTee?"tee":codeAt(g,b[0],b[1])===1?"bunker":inTrees(n,b)||fwAt(n,b[0],b[1])===false?"rough":"fairway";
-  const lim=recover?(carryOf("7 IRON")||140):1e9,ST=STRAT[BRK]||STRAT[90],tsk=atTee?teeSkipOf(n,ST,H18[n-1][1]>=ST.attackSI):[],cl=bag().filter(([nm,c])=>c<=lim&&!(skip&&skip.has(nm))&&(atTee?!tsk.includes(nm):nm!=="DRIVER")).map(([nm,c])=>[nm,c-C.adj]);   // off the tee: only the clubs the break allows (driver: driverOK)
+  const lim=recover?(carryOf("7 IRON")||140):1e9,ST=STRAT[BRK]||STRAT[90],tsk=atTee?teeSkipOf(n,ST,H18[n-1][1]>=ST.attackSI):[],cl=bag().filter(([nm,c])=>c<=lim&&!(skip&&skip.has(nm))&&(atTee?!tsk.includes(nm):nm!=="DRIVER")).map(([nm,c])=>[nm,c-C.adj]);   // off the tee: only the clubs the break allows (driver always)
   const cands=[],add=(kind,T,e,nm)=>{const dl=dm(g,b[0],b[1],T[0],T[1]);cands.push({kind,T,e,nm,dl});};
   for(const[nm,e] of cl){const lo=atTee?.9:WEDGE.test(nm)?WFULL:MINPW,hi=atTee?1:MAXP;if(DC>=e*lo&&DC<=e*hi&&shotClear(g,b,GT,e))add("green",GT,e,nm);}   // at the centre of the green
   if(!(atTee&&par===3)){const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];
