@@ -53,6 +53,7 @@ input.t:focus{outline:none;border-color:var(--blue)}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
 .seg button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:800 16px var(--f-num);text-transform:uppercase;cursor:pointer}
 .seg button[aria-pressed=true]{border-color:var(--ink);background:#e3f27a}
+.hcp{display:flex;align-items:center;gap:10px}.hcp input{width:80px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:800 18px var(--f-num);text-align:center}.hcp small{font-size:12px;color:var(--ink2)}
 .seg .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);margin-right:5px;vertical-align:-1px}
 .clubs label .fav{min-width:34px;min-height:34px;border:0;background:none;font-size:20px;line-height:1;color:#b9c0cc;cursor:pointer;padding:0}
 .clubs label .fav[aria-pressed=true]{color:#b07a00}
@@ -135,7 +136,11 @@ const SETS=[
   {k:"caddy-unit-v1",t:"Satuan jarak",d:"m",o:[["m","Meter"],["yd","Yard"]]},
   {k:"caddy-sound-v1",t:"Suara",d:"on",o:[["on","Nyala"],["off","Mati"]]}];
 function sets(){$("sets").innerHTML=SETS.map((g,gi)=>{let v=ls.get(g.k)||g.d;if(!g.o.some(o=>o[0]===v))v=g.d;   // a saved value no longer offered (Break 80, removed 5 Dec 2026) shows as the default
-  return '<div class="set"><span>'+esc(g.t)+'</span><div class="seg" role="group" aria-label="'+esc(g.t)+'">'+g.o.map(o=>'<button type="button" data-g="'+gi+'" data-v="'+o[0]+'" aria-pressed="'+(o[0]===v)+'">'+(o[2]?'<i class="dot" style="background:'+o[2]+'"></i>':'')+esc(o[1])+'</button>').join("")+'</div></div>';}).join("");}
+  return '<div class="set"><span>'+esc(g.t)+'</span><div class="seg" role="group" aria-label="'+esc(g.t)+'">'+g.o.map(o=>'<button type="button" data-g="'+gi+'" data-v="'+o[0]+'" aria-pressed="'+(o[0]===v)+'">'+(o[2]?'<i class="dot" style="background:'+o[2]+'"></i>':'')+esc(o[1])+'</button>').join("")+'</div></div>'+(gi===0?hcpRow():"");}).join("");}
+/* handicap (6 Dec 2026): Caddy sizes the miss from it; empty = from the target (Break 100 = 24, 90 = 16) */
+const hcpDef=()=>(ls.get("caddy-break-v1")==="100"?24:16),hcpVal=()=>{const t=ls.get("caddy-hcp-v1");return t!=null&&t!==""&&+t>=0&&+t<=54?+t:null;};
+function hcpRow(){const v=hcpVal();return '<div class="set"><span>Handicap kamu</span><label class="hcp"><input id="hcpIn" type="number" inputmode="numeric" min="0" max="54" step="1" aria-label="Handicap kamu" placeholder="'+hcpDef()+'" value="'+(v!=null?v:"")+'"><small id="hcpNote">'+(v!=null?"":"kosong = "+hcpDef()+" (dari target main)")+'</small></label></div>';}
+$("sets").addEventListener("input",ev=>{if(ev.target.id!=="hcpIn")return;const t=ev.target.value.trim(),v=Math.round(+t);try{if(t===""||!(v>=0&&v<=54))localStorage.removeItem("caddy-hcp-v1");else localStorage.setItem("caddy-hcp-v1",v);}catch(e){}$("hcpNote").textContent=hcpVal()!=null?"":"kosong = "+hcpDef()+" (dari target main)";});
 $("sets").addEventListener("click",ev=>{const b=ev.target.closest("[data-g]");if(!b)return;const g=SETS[+b.dataset.g];ls.set(g.k,b.dataset.v);sets();if(g.k==="caddy-unit-v1")location.reload();});
 
 /* ---------- rounds ---------- */

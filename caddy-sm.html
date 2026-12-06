@@ -872,7 +872,9 @@ const rel=d=>d>0?"+"+d:""+d;
    The oval's average radius is that proximity R: depth 1.2R, width R/1.2, centre (short% - long%) x 0.6R short and 0.06R right,
    tilted 20 deg so the short end points right and the long end left (Shot Scope inside 150 yd: short-right 19%, short-left 17.4%,
    long-left 8%, long-right 6.2%). A guide for choosing a club, not this golfer's own pattern. */
-const HCP=()=>BRK>=100?24:BRK>=90?16:8;
+/* handicap (6 Dec 2026): the player's own handicap when set (key caddy-hcp-v1), else from the round goal: Break 100 = 24, 90 = 16 */
+const hcpRead=()=>{try{const t=localStorage.getItem("caddy-hcp-v1");if(t!=null&&t!==""&&+t>=0&&+t<=54)return +t;}catch(e){}return null;};let MYHCP=hcpRead();
+const HCP=()=>MYHCP!=null?MYHCP:BRK>=100?24:16;
 const LIES={tee:"Tee box",fairway:"Fairway",rough:"Rough",bunker:"Bunker"};
 const lieAuto=(n,b)=>!peek(n).log.length||dm(G[n],b[0],b[1],teeOf(n)[0],teeOf(n)[1])<5?"tee":codeAt(G[n],b[0],b[1])===1?"bunker":fwAt(n,b[0],b[1])===false?"rough":"fairway";
 const lieNow=(n,b)=>review&&review.n===n&&review.b===b?review.lie:lieAuto(n,b)==="tee"?"tee":lieSel||lieAuto(n,b);   // analysis review: the lie the shot was really played from
@@ -1087,7 +1089,7 @@ function treeGap(n,T,mx){const f=FW[n],mp=C.maps[n-1],g=G[n];if(C.auto||!f||type
     if(px<0||py<0||px>=f.w||py>=f.h)continue;const k=(py*f.w+px)*4;if(f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70)return r;}
   return mx;}
 function planTeeSim(n,b,skip,ST,R,plan,extra,free,relax){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]),SAFEH=H18[n-1][1]<=8;
-  const key=[n,BRK,teeI,shape,FAV.join(),bag().map(c=>c[1]).join(),typeof FW[n],terrain?1:0,[...skip].join(),JSON.stringify(extra||{}),free?1:0,treeOff?1:0,teeTree?1:0,relax||""].join("|");if(key in TEEPLAN)return TEEPLAN[key];
+  const key=[n,BRK,HCP(),teeI,shape,FAV.join(),bag().map(c=>c[1]).join(),typeof FW[n],terrain?1:0,[...skip].join(),JSON.stringify(extra||{}),free?1:0,treeOff?1:0,teeTree?1:0,relax||""].join("|");if(key in TEEPLAN)return TEEPLAN[key];
   const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];let best=null;
   for(const[nm,cr] of bag()){const xp=extra&&extra[nm];if(skip.has(nm)&&xp==null)continue;const e=cr-C.adj;   // extra: a club allowed only when needed, with a small cost
     for(const f of [.9,.95,1]){const L=e*f,T0=along(rt,L*g.scale);if(!T0)continue;
