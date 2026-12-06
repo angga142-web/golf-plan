@@ -800,8 +800,19 @@ const H18=C.holes,G=C.geo,CELL=10;
 const BREAKS=[100,90];   // Break 80 removed (5 Dec 2026): out of the target market (high handicaps chasing 100 and 90); a saved 80 falls back to 90
 let BRK=90;try{const v=+localStorage.getItem("caddy-break-v1");if(BREAKS.includes(v))BRK=v;}catch(e){}
 let GOAL=BRK-1;
-/* e.g. break 90 (89 = par 72 + 17): bogey on SI 1-17, par on SI 18; break 100: double on SI 1-9, bogey elsewhere */
-function holeTarget(i){const par=H18.reduce((a,h)=>a+h[0],0),over=GOAL-par,base=Math.floor(over/18),extra=over-base*18;return H18[i][0]+base+(H18[i][1]<=extra?1:0);}
+/* e.g. break 90 (89 = par 72 + 17): bogey on 17 holes, par on 1; break 100: double on 9 holes, bogey elsewhere.
+   Which holes get the extra stroke (7 Dec 2026): the ones hardest for this player, not the scorecard SI: holeRank orders the holes by
+   expected strokes over par off the tee (miss model for the player's handicap, the hole's length, water and sand; trees left out so the
+   targets do not move while hole pictures load). The easiest holes are the par holes to chase. SI breaks ties and is the fallback. */
+const HRANK={};
+function holeRank(){const key=[C.id,teeI,HCP(),bag().map(c=>c[1]).join(),C.adj].join("|");if(HRANK[key])return HRANK[key];
+  let d=null,on=false;try{evNoTree++;on=true;d=H18.map((h,i)=>{const n=i+1,g=G[n],P=g.pin,b=teeOf(n),GT=GC[n]||P,D=dm(g,b[0],b[1],P[0],P[1]),hh=HCP()/18;let T,e;
+      if(h[0]===3){const dg=dm(g,b[0],b[1],GT[0],GT[1]),c=bag().filter(([,c])=>c-C.adj>=dg*.95).pop()||bag()[0];T=GT;e=c[1]-C.adj;}
+      else{const rt=[b,...g.land.filter(q=>dm(g,b[0],b[1],q[0],q[1])>20),P],c=bag()[0];e=c[1]-C.adj;T=along(rt,Math.min(e,D-60)*g.scale)||P;}
+      return evShot(n,b,T,e,"tee",evBase(D,hh))-h[0];});}catch(err){d=null;}finally{if(on)evNoTree--;}   // too early (engine not loaded yet): SI order, not cached
+  const ord=H18.map((h,i)=>i).sort((a,b)=>d?d[b]-d[a]||H18[a][1]-H18[b][1]:H18[a][1]-H18[b][1]),rank=[];ord.forEach((i,k)=>rank[i]=k);   // rank 0 = hardest
+  if(d)HRANK[key]=rank;return rank;}
+function holeTarget(i){const par=H18.reduce((a,h)=>a+h[0],0),over=GOAL-par,base=Math.floor(over/18),extra=over-base*18;return H18[i][0]+base+(holeRank()[i]<extra?1:0);}
 const KEY="caddy-"+C.id+"-v1",CKEY="caddy-clubs-v1";
 const $=id=>document.getElementById(id);
 
@@ -1333,7 +1344,7 @@ function adviseAfter(n,b,recover,skip,prev,afterTee,from){const maxc=from&&!afte
    long clubs (half of them lost or OB), wider side spread with long clubs, chunked or skulled pitches. Each landing spot is worth
    the strokes a golfer of that handicap needs from there (fairway, rough, sand, trees, green; water and OB add the penalty).
    The rule-based shot stays unless another is worth EV.margin strokes or more. Chips and putts keep their own rules. */
-const EV={mode:2,margin:.05};let evQuiet=0;const EVC=new Map();
+const EV={mode:2,margin:.05};let evQuiet=0,evNoTree=0;const EVC=new Map();
 /* miss model (7 Dec 2026, from a Shot Scope-calibrated model of a 15 handicap: driver 220 yd, 6.5 deg offline, 1 drive in 20 a wild miss
    20-45 yd past the normal pattern, 1 in 20 mishit about half as far; only about 1 in 5 wild misses is lost/OB). Scaled by (HCP/16)^2. */
 const EVM={mis:.05,misLong:0,misT:[.4,.6],big:.055,bigW:[40,65],right:.6,wide:.3,chunk:.08,ob:.2};
@@ -1348,6 +1359,7 @@ function evVal(n,p,H){const g=G[n],P=g.pin,d=dm(g,p[0],p[1],P[0],P[1]),h=H/18;
   const v=evBase(d,h),code=codeAt(g,p[0],p[1]);
   if(code===2)return 1+v+.25+.15*h;   // water: penalty stroke, drop beside it
   if(code===1)return v+(d<=50?.35+.45*h:.25+.3*h);
+  if(evNoTree)return v;   // hole ranking: no trees or fairway mask (stable before the hole pictures load)
   if(inTrees(n,p))return v+.45+.35*h;
   if(fwAt(n,p[0],p[1])===false)return v+.15+.15*h;
   return v;}
@@ -1997,7 +2009,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     catTip=putt?"":rec.short&&rec.kind==="green"&&TIPS[rec.chip]?"<b>Tips chipping</b>"+TIPS[rec.chip]:recover&&TIPS[last.r]?"<b>Tips recovery</b>"+TIPS[last.r]:"";
     const fb=putt?null:frontBack(n,b);
     html=html.replace("<!--GD-->",putt?"":'<span class="gdist">green '+m0(rec.D)+(fb&&rec.D<260?' ('+m0(fb.f)+'–'+m0(fb.b)+')':'')+' m</span>');
-    html=html.replace("<!--TG-->",' <span class="tbadge'+(over>0?" bad":"")+'">Target <b>'+tg+'</b></span>');
+    html=html.replace("<!--TG-->",' <span class="tbadge'+(over>0?" bad":"")+'">Target <b>'+tg+'</b>'+(!over&&ht===hd[0]?' · hole par':'')+'</span>');
     /* field test 1 Dec 2026: the long line covered the map; the card shows the number and what is left, the full line on tap */
     const distHTML='<div class="dist'+(distOpen?' open':'')+'"'+(putt?'':' data-act="dist" role="button" tabindex="0" aria-expanded="'+distOpen+'"')+'><b>'+m0(putt?rec.D:rec.d)+'</b><small>'+(putt?"m ke lubang":"m ke target")+'</small>'+(putt?"":(rec.left!=null&&rec.kind!=="green"?'<span class="sisa">sisa '+m0(rec.left)+' m</span>':'')+'<span class="dtg">'+tgtText(rec)+'</span>'+(distOpen?'':'<span class="more">detail ▾</span>'))+'</div>';
     const provAsk=!!h.prov&&h.log.length>h.prov.i+1;
