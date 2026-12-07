@@ -787,7 +787,8 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
 
 <script>/* every course is its own file (data/<id>.js, sets window.COURSE_EXT); only the chosen one is loaded, before the app */
 (function(){var ok=["imperial-karawaci","pangkalan-jati","pondok-cabe","cilangkap"],id=null;try{id=localStorage.getItem("caddy-course-v1");}catch(e){}
-  if(ok.indexOf(id)<0)id="imperial-karawaci";window.COURSE_SEL=id;document.write('<script src="data/'+id+'.js"><\/script>');})();</script>
+  if(ok.indexOf(id)<0)id="imperial-karawaci";window.COURSE_SEL=id;var v={"pondok-cabe":2}[id];   // the host caches .js for 30 days: raise a course's v (and DATAV in sw.js) when its data file changes
+  document.write('<script src="data/'+id+'.js'+(v?'?v='+v:'')+'"><\/script>');})();</script>
 <script>
 /* chosen course (start menu); a different course reloads the page */
 const COURSE_ID=window.COURSE_SEL||"imperial-karawaci",EXT=window.COURSE_EXT;
