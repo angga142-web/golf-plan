@@ -2063,7 +2063,14 @@ function render(){bubbleHTML="";resHTML="";catTip="";
           const w=driveLong(n,b,new Set(bag().filter(c=>carryOf(c[0])>carryOf("WOOD")).map(c=>c[0])),(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
           if(w&&w.c.club==="WOOD"){const w3=aimGap(n,b,playsLike(n,b,onSafeSide(n,b,w),pat.bench));if(w3.c&&w3.c.club==="WOOD"&&shotRisk(n,b,w3.T[0],w3.T[1],w3,"WOOD")==="lo")agr=w3;}}
         if(on)rec=agr;
-        teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",sf,0],["Agresif",agr,1]].map(([t,r,v])=>'<button type="button" data-act="teeopt" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}
+        teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",sf,0],["Agresif",agr,1]].map(([t,r,v])=>'<button type="button" data-act="teeopt" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}
+      /* Safe off the tee (8 Dec 2026, Pondok Cabe): when the plan already uses the longest club, offer a shorter one: the first shorter
+         club (up to 4 steps down, at least 3/4 of the plan's carry) whose landing has a low-risk miss, else the next shorter one the plan would pick. Plan = Agresif. */
+      else{let alt=null,sk=new Set([...(pat.bench||[]),...bag().filter(c=>carryOf(c[0])>=carryOf(rec.c.club)).map(c=>c[0])]);
+        for(let i=0;i<4;i++){const r=aimGap(n,b,adviseAfter(n,b,false,sk));if(!r||!r.c||r.kind==="putt"||carryOf(r.c.club)>=carryOf(rec.c.club))break;if(!alt)alt=r;else if(carryOf(r.c.club)<.75*carryOf(rec.c.club))break;   // not shorter than 3/4 of the plan's club
+          if(shotRisk(n,b,r.T[0],r.T[1],r,r.c.club)==="lo"){alt=r;break;}bag().filter(c=>carryOf(c[0])>=carryOf(r.c.club)).forEach(c=>sk.add(c[0]));}
+        if(alt){const pl=rec,on=!!h.sf;if(on)rec=alt;
+          teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",alt,1],["Agresif",pl,0]].map(([t,r,v])=>'<button type="button" data-act="teesafe" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}}
     /* club picked by hand (8 Dec 2026, Pondok Cabe 2): the landing spot moves along the same line to that club's carry (same swing %),
        so the badge, the ring, "sisa" and the follow-up plan show where this club goes; the suggestion stays in rec.c */
     {const cr=rec.c&&carryOf(rec.c.club),cs=clubSel&&carryOf(clubSel);
@@ -2146,6 +2153,7 @@ function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;if(bt.
   else if(a==="lie"){const o=["fairway","rough","bunker"],L=lieNow(cur+1,ballOf(cur+1));lieSel=o[(o.indexOf(L)+1)%3];render();}
   else if(a==="penmenu"){penOpen=!penOpen;render();}
   else if(a==="teeopt"){h.agr=+bt.dataset.v;save();render();}
+  else if(a==="teesafe"){h.sf=+bt.dataset.v;save();render();}
   else if(a==="putt"){if(SOUND&&+bt.dataset.v>0)puttSound();h.putts=+bt.dataset.v;note="";save();render();if(cur+1===9||cur+1===18)askSave("h"+(cur+1),"9 hole selesai! Masuk dengan nomor HP atau Gmail supaya skor dan statistik pukulan ronde ini tersimpan.");}
   else if(a==="on"){const pk=picked;logShot(pk?pk.v:"ok",pk&&pk.p||undefined);h.ball=G[cur+1].pin.slice();h.on=strokes(h);note="";save();render();}
   else if(a==="plus"){h.adj=(h.adj||0)+1;save();render();}
