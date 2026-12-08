@@ -1005,7 +1005,7 @@ function treeRun(g,a,T,s0,cv){const f=FW[g.n],mp=C.maps[g.n-1];if(!f||typeof f==
   for(let s=s0===35&&TEECLR[g.n]||s0||15;s<=L;s+=1.5){const t=s/L,X=(1-t)*(1-t)*a[0]+2*t*(1-t)*cx+t*t*T[0],Y=(1-t)*(1-t)*a[1]+2*t*(1-t)*cy+t*t*T[1],px=Math.round((X-mp.x)*2),py=Math.round((Y-g.top)*2);
     if(px<0||py<0||px>=f.w||py>=f.h){run+=1.5;if(run>best)best=run;continue;}const k=(py*f.w+px)*4;
     if(f.d[k]>215&&f.d[k+1]>215&&f.d[k+2]>215||f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70&&routeOff(g,[X,Y])>12){run+=1.5;if(run>best)best=run;}else run=0;
-    if(!C.auto&&f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70){runN+=1.5;if(runN>=12&&runN>best)best=runN;}else runN=0;}   // traced maps (14 Nov 2026, Pangkalan Jati 1): 12 m or more of unbroken trees counts even on the hole's line (the line cuts the dogleg corner)   // trees, or off the hole picture (outside the hole: unknown, trees or OB)
+    if((!C.auto||s0!==35)&&f.d[k]<50&&f.d[k+1]<120&&f.d[k+2]<70){runN+=1.5;if(runN>=12&&runN>best)best=runN;}else runN=0;}   // traced maps (14 Nov 2026, Pangkalan Jati 1): 12 m or more of unbroken trees counts even on the hole's line (the line cuts the dogleg corner); auto maps too (8 Dec 2026, Pondok Cabe 5), except off the tee (tees sit in drawn trees)   // trees, or off the hole picture (outside the hole: unknown, trees or OB)
   return best;}
 function frontClear(g,a,P,D){for(let m=Math.max(0,D-50);m<=D-4;m+=3){const t=m/D,x=a[0]+(P[0]-a[0])*t,y=a[1]+(P[1]-a[1])*t;
   if(codeAt(g,x,y)||nearest(g,x,y,1,6)||nearest(g,x,y,2,10))return false;}return true;}
