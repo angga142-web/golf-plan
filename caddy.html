@@ -1149,7 +1149,8 @@ let teeRuleOff=false,wedgeRelax=false,ezAhead=0;const WETC={};   // ezAhead: pla
    (Break 80 was removed on 5 Dec 2026: out of the target market.) */
 /* clubs left out off the tee: the break's list, but the driver is always allowed (also at Break 100): expected score decides when it is worth it
    (7 Dec 2026, replaces the super-wide-hole driver rule: with the miss model below the fixed rule cost 2-4 strokes a round) */
-function teeSkipOf(n,ST,attack){return((attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[]).filter(nm=>nm!=="DRIVER");}
+function teeSkipOf(n,ST,attack){if(H18[n-1][0]===3)return["DRIVER"];   // par 3 (9 Dec 2026, Pondok Cabe 7/15: Break 100 hit driver 82% at 140 m): no driver, woods and long irons allowed
+  return((attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[]).filter(nm=>nm!=="DRIVER");}
 const STRAT={100:{teeSkip:["DRIVER","WOOD","WOOD 2","4 IRON"],appClear:"7 IRON",appGuard:"7 IRON",layMax:"5 IRON",attackSI:99},
   90:{teeSkip:["WOOD"],teeSkipAttack:[],appClear:"6 IRON",appGuard:"8 IRON",appAttack:"4 IRON",layMax:"WOOD 2",attackSI:16}};
 /* carry of a named club; when the player does not carry it, the next shorter club they do carry */
@@ -1421,20 +1422,22 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
   if(EVC.has(key))return EVC.get(key);if(EVC.size>4000)EVC.clear();
   const D=dm(g,b[0],b[1],P[0],P[1]),GT=GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]),h=H/18,Vb=evBase(D,h);
   const lie=atTee?"tee":codeAt(g,b[0],b[1])===1?"bunker":inTrees(n,b)||fwAt(n,b[0],b[1])===false?"rough":"fairway";
-  const lim=recover?(carryOf("7 IRON")||140):1e9,ST=STRAT[BRK]||STRAT[90],tsk=atTee?teeSkipOf(n,ST,H18[n-1][1]>=ST.attackSI):[],cl=bag().filter(([nm,c])=>c<=lim&&!(skip&&skip.has(nm))&&(atTee?!tsk.includes(nm):nm!=="DRIVER")).map(([nm,c])=>[nm,c-C.adj]);   // off the tee: only the clubs the break allows (driver always)
+  const lim=recover?(carryOf("7 IRON")||140):1e9,ST=STRAT[BRK]||STRAT[90],tsk=atTee?teeSkipOf(n,ST,H18[n-1][1]>=ST.attackSI):[],cl=bag().filter(([nm,c])=>c<=lim&&!(skip&&skip.has(nm))&&(atTee?!tsk.includes(nm):nm!=="DRIVER")).map(([nm,c])=>[nm,c-C.adj]),lay=Math.min(lim,capOf(ST.layMax)),si=H18[n-1][1],app=atTee?1e9:si<=8&&strokes(peek(n))+ezAhead+1<par-1?0:Math.min(lim,capOf(si>=ST.attackSI&&!recover&&ST.appAttack?ST.appAttack:frontClear(g,b,P,D)?ST.appClear:ST.appGuard));   // off the tee: only the clubs the break allows (driver always, except par 3)   // lay, app (9 Dec 2026, Pondok Cabe): a layup keeps the break's longest layup club and a shot at the green its approach club (none on a hard hole before its turn), as advise() does
   const cands=[],add=(kind,T,e,nm)=>{const dl=dm(g,b[0],b[1],T[0],T[1]);cands.push({kind,T,e,nm,dl});};
-  for(const[nm,e] of cl){const lo=atTee?.9:WEDGE.test(nm)?WFULL:MINPW,hi=atTee?1:MAXP;if(DC>=e*lo&&DC<=e*hi&&shotClear(g,b,GT,e)&&!(atTee&&treeRun(g,b,GT,35)>=6))add("green",GT,e,nm);}   // at the centre of the green
+  for(const[nm,e] of cl){if(e+C.adj>app)continue;const lo=atTee?.9:WEDGE.test(nm)?WFULL:MINPW,hi=atTee?1:MAXP;if(DC>=e*lo&&DC<=e*hi&&shotClear(g,b,GT,e)&&!(atTee&&treeRun(g,b,GT,35)>=6))add("green",GT,e,nm);}   // at the centre of the green
   if(!(atTee&&par===3)){const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];
-    for(const[nm,e] of cl)for(const fr of atTee?[.95,1]:[.85,.95]){const Ld=e*fr,T0=along(rt,Ld*g.scale);if(!T0)continue;   // along the hole
+    for(const[nm,e] of cl)if(atTee||e+C.adj<=lay)for(const fr of atTee?[.95,1]:[.85,.95]){const Ld=e*fr,T0=along(rt,Ld*g.scale);if(!T0)continue;   // along the hole
       const T1=along(rt,(Ld+2)*g.scale)||T0,ll=Math.hypot(T1[0]-T0[0],T1[1]-T0[1])||1,px=-(T1[1]-T0[1])/ll,py=(T1[0]-T0[0])/ll;
       for(const o of [0,-10,10,-20,20]){const T=[T0[0]+px*o*g.scale,T0[1]+py*o*g.scale];if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T)||dm(g,T[0],T[1],P[0],P[1])<10)continue;
         const dl=dm(g,b[0],b[1],T[0],T[1]);if(dl>e*(atTee?1:MAXP)||dl<e*(atTee?.85:MINPW)||!shotClear(g,b,T,e)||atTee&&treeRun(g,b,T,35)>=6)continue;add(atTee?"tee":"layup",T,e,nm);}}
     if(!atTee){const a0=Math.atan2(b[1]-P[1],b[0]-P[0]),sk=new Set([...(skip||[]),"DRIVER"]);   // into the Easy Zone and just outside it
       for(const rr of [30,45,60,75,90,110,130])if(rr<D-25)for(const ang of [-24,-12,0,12,24]){const t=a0+ang*Math.PI/180,T=[P[0]+Math.cos(t)*rr*g.scale,P[1]+Math.sin(t)*rr*g.scale];
-        if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T))continue;const c=clubPick(dm(g,b[0],b[1],T[0],T[1]),lim,sk);if(!c||!shotClear(g,b,T,c.e))continue;add("layup",T,c.e,c.club);}}}
+        if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T))continue;const c=clubPick(dm(g,b[0],b[1],T[0],T[1]),lay,sk);if(!c||!shotClear(g,b,T,c.e))continue;add("layup",T,c.e,c.club);}}}
   const lieT=atTee?"tee":lie,score=x=>evShot(n,b,x.T,x.e,lieT,Vb)+(x.kind==="green"||onGreen(n,x.T)?0:evLine(n,x.T)+evHill(n,x.T));
   const e0=r0.c&&(r0.c.e||carryOf(r0.c.club)-C.adj),ev0=e0>0?score({kind:r0.kind,T:r0.T,e:e0})+(atTee&&treeRun(g,b,r0.T,35)>=6?1:0):1e9;let best=null;   // a tee line through trees (past the tee strips) loses to any clear one
   for(const x of cands){x.ev=score(x);if(!best||x.ev<best.ev)best=x;}
+  if(best&&!atTee&&best.kind!=="tee"){const c2=clubPick(best.dl,best.kind==="layup"?lay:Math.min(lim,app),new Set([...(skip||[]),"DRIVER"]));   // rule (9 Dec 2026, Pondok Cabe: 3W at 85% for 134 m): the spot keeps the shortest club that gets there
+    if(c2&&c2.e<best.e&&shotClear(g,b,best.T,c2.e)){best={...best,nm:c2.club,e:c2.e};best.ev=score(best);}}
   let out=r0;
   if(best&&best.ev<ev0-EV.margin){const c={club:best.nm,e:best.e,pw:Math.round(best.dl/best.e*100)},R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});
     out=best.kind==="green"?R("green",GT,DC,c,{ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)}):best.kind==="tee"?R("tee",best.T,best.dl,c,{plan:g.land.length?1:0,ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)})
@@ -1446,7 +1449,7 @@ function playsLike(n,b,r,skip,maxc){if(!terrain||!r||!r.c||!r.c.e||r.short||r.ki
   const z0=elevationAt(n,b),z1=elevationAt(n,r.T);if(z0==null||z1==null)return r;const dz=Math.round(z1-z0);
   if(Math.abs(dz)<2)return Object.assign({},r,{dz});
   const pl=r.d+dz,TE=teeOf(n),atTee=dm(G[n],b[0],b[1],TE[0],TE[1])<15,sk=new Set([...(skip||[]),...(r.c.club==="DRIVER"?[]:["DRIVER"])]);
-  if(atTee&&STRAT[BRK]){const ST=STRAT[BRK],att=H18[n-1][1]>=ST.attackSI;((att&&ST.teeSkipAttack)||ST.teeSkip).forEach(nm=>{if(nm!==r.c.club)sk.add(nm);});}   // uphill tee shots keep the clubs this break allows off the tee
+  if(atTee&&STRAT[BRK]){const ST=STRAT[BRK],att=H18[n-1][1]>=ST.attackSI;(H18[n-1][0]===3?["DRIVER"]:(att&&ST.teeSkipAttack)||ST.teeSkip).forEach(nm=>{if(nm!==r.c.club)sk.add(nm);});}   // uphill tee shots keep the clubs this break allows off the tee
   const c2=clubPick(pl,maxc||1e9,sk,atTee),step=Math.abs(carryOf(c2&&c2.club)-carryOf(r.c.club));
   return Object.assign({},r,{dz,plays:pl},c2&&step<=15?{c:c2}:{});}
 /* ---------- screen ---------- */
@@ -2015,8 +2018,8 @@ function aimText(n,b,r,pat){
   if(r.short&&r.kind==="green")return"<b>On dulu di mana saja, lalu 2 putt.</b> Jangan kejar pin.";
   if(r.short)return"<b>Satu pukulan untuk kembali ke fairway.</b> Jangan paksa ke green.";
   const out=[],risk=sideRisk(G[n],b,r.T);
-  if(r.p3safe)out.push("<b>Bidik sisi "+r.gap+" green.</b> Jauh dari bunker/air, ayunan 80%. Yang penting ON, bukan dekat bendera.");
-  else   if(risk&&risk.danger==="B")out.push('<span class="warn"><b>Bahaya dua sisi.</b></span> Bidik tengah, ayunan 80%.');
+  if(r.p3safe)out.push("<b>Bidik sisi "+r.gap+" green.</b> Jauh dari bunker/air, ayun santai (tempo halus) tapi tetap full. Yang penting ON, bukan dekat bendera.");
+  else   if(risk&&risk.danger==="B")out.push('<span class="warn"><b>Bahaya dua sisi.</b></span> Bidik tengah, ayun santai (tempo halus).');
   else if(risk)out.push("<b>Bidik sisi "+SIDE[OPP[risk.danger]]+" target.</b> Miss aman: "+SIDE[OPP[risk.danger]]+' · <span class="warn">'+risk.what+" di "+SIDE[risk.danger]+"</span>");
   else out.push("<b>Bidik tengah target.</b> Tidak ada bunker atau air di dekatnya.");
   if(pat.bias){const safe=OPP[pat.bias];
