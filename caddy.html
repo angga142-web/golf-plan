@@ -977,7 +977,10 @@ const WEDGE=/^(PW|GW|SW|LW)$/,MINPW=.8;   // rule (11 Nov 2026): at least 80% sw
 const WFULL=.8,wedgeFull=()=>bag().filter(([nm])=>WEDGE.test(nm)).map(([nm,c])=>[(c-C.adj)*WFULL,(c-C.adj)*MAXP]);   // full-wedge distance windows
 /* favourites (12 Nov 2026): up to three starred clubs; when one of them fits the shot it is chosen over the default pick */
 let FAV=[];try{const v=JSON.parse(localStorage.getItem("caddy-fav-v1")||"[]");if(Array.isArray(v))FAV=v.slice(0,3);}catch(e){}
-function clubPick(d,maxCarry,skip,tee){const hi=tee?1:MAXP;let best=null,fav=null;
+/* rule (9 Dec 2026, Pondok Cabe): 3W and 4 iron are the last resort, played only when no other club does the job */
+const HARD=["WOOD","4 IRON"];
+function clubPick(d,maxCarry,skip,tee){return clubPick0(d,maxCarry,new Set([...(skip||[]),...HARD]),tee)||clubPick0(d,maxCarry,skip,tee);}
+function clubPick0(d,maxCarry,skip,tee){const hi=tee?1:MAXP;let best=null,fav=null;
   for(const[nm,c] of bag()){if(c>maxCarry||(skip&&skip.has(nm)))continue;const e=c-C.adj,w=WEDGE.test(nm),part=wedgeRelax,lo=tee===true?.9:w&&!part?WFULL:MINPW;   // tee 2: tee rules relaxed, still up to a full 100% strike
     if(e*hi>=d&&(d>=e*lo||tee!==true&&w&&part)){best={club:nm,e,pw:Math.round(d/e*100)};if(FAV.includes(nm))fav=best;}}return fav||best;}
 function shotClear(g,a,T,e){const L=dm(g,a[0],a[1],T[0],T[1]);let w=0;
@@ -1149,13 +1152,16 @@ let teeRuleOff=false,wedgeRelax=false,ezAhead=0;const WETC={};   // ezAhead: pla
    (Break 80 was removed on 5 Dec 2026: out of the target market.) */
 /* clubs left out off the tee: the break's list, but the driver is always allowed (also at Break 100): expected score decides when it is worth it
    (7 Dec 2026, replaces the super-wide-hole driver rule: with the miss model below the fixed rule cost 2-4 strokes a round) */
-function teeSkipOf(n,ST,attack){if(H18[n-1][0]===3)return["DRIVER"];   // par 3 (9 Dec 2026, Pondok Cabe 7/15: Break 100 hit driver 82% at 140 m): no driver, woods and long irons allowed
-  return((attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[]).filter(nm=>nm!=="DRIVER");}
+function teeSkipOf(n,ST,attack){if(H18[n-1][0]===3)return["DRIVER",...HARD];   // par 3 (9 Dec 2026, Pondok Cabe 7/15: Break 100 hit driver 82% at 140 m): no driver, woods and long irons allowed
+  return[...new Set([...((attack&&ST.teeSkipAttack?ST.teeSkipAttack:ST.teeSkip)||[]),...HARD])].filter(nm=>nm!=="DRIVER");}
 const STRAT={100:{teeSkip:["DRIVER","WOOD","WOOD 2","4 IRON"],appClear:"7 IRON",appGuard:"7 IRON",layMax:"5 IRON",attackSI:99},
   90:{teeSkip:["WOOD"],teeSkipAttack:[],appClear:"6 IRON",appGuard:"8 IRON",appAttack:"4 IRON",layMax:"WOOD 2",attackSI:16}};
 /* carry of a named club; when the player does not carry it, the next shorter club they do carry */
 function capOf(nm){const i=clubs.findIndex(c=>c[0]===nm);for(let k=Math.max(0,i);k<clubs.length;k++)if(clubs[k][1]>0)return clubs[k][1];return 0;}
-function advise(n,b,recover,skip,maxc){
+function advise(n,b,recover,skip,maxc){const r=advise0(n,b,recover,skip,maxc);   // 3W / 4 iron only when the plan without them has no real shot
+  if(r&&r.c&&HARD.includes(r.c.club)){const r2=advise0(n,b,recover,new Set([...(skip||[]),...HARD]),maxc);if(r2&&r2.c&&r2.kind!=="punch"&&r2.kind!=="none"&&!HARD.includes(r2.c.club))return r2;}
+  return r;}
+function advise0(n,b,recover,skip,maxc){
   const ST=STRAT[BRK]||STRAT[90],par=H18[n-1][0];
   const g=G[n],P=g.pin,si=H18[n-1][1],attack=si>=ST.attackSI&&!recover,D=dm(g,b[0],b[1],P[0],P[1]);
   const lim=Math.min(recover?(carryOf("7 IRON")||140):1e9,maxc||1e9),FM=Math.min(capOf(ST.layMax),lim);
@@ -1435,11 +1441,12 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
         if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T))continue;const c=clubPick(dm(g,b[0],b[1],T[0],T[1]),lay,sk);if(!c||!shotClear(g,b,T,c.e))continue;add("layup",T,c.e,c.club);}}}
   const lieT=atTee?"tee":lie,score=x=>evShot(n,b,x.T,x.e,lieT,Vb)+(x.kind==="green"||onGreen(n,x.T)?0:evLine(n,x.T)+evHill(n,x.T));
   const e0=r0.c&&(r0.c.e||carryOf(r0.c.club)-C.adj),ev0=e0>0?score({kind:r0.kind,T:r0.T,e:e0})+(atTee&&treeRun(g,b,r0.T,35)>=6?1:0):1e9;let best=null;   // a tee line through trees (past the tee strips) loses to any clear one
-  for(const x of cands){x.ev=score(x);if(!best||x.ev<best.ev)best=x;}
+  const soft=cands.filter(x=>!HARD.includes(x.nm)),pool=soft.length?soft:cands;   // 3W and 4 iron only when nothing else is a candidate
+  for(const x of pool){x.ev=score(x);if(!best||x.ev<best.ev)best=x;}
   if(best&&!atTee&&best.kind!=="tee"){const c2=clubPick(best.dl,best.kind==="layup"?lay:Math.min(lim,app),new Set([...(skip||[]),"DRIVER"]));   // rule (9 Dec 2026, Pondok Cabe: 3W at 85% for 134 m): the spot keeps the shortest club that gets there
     if(c2&&c2.e<best.e&&shotClear(g,b,best.T,c2.e)){best={...best,nm:c2.club,e:c2.e};best.ev=score(best);}}
   let out=r0;
-  if(best&&best.ev<ev0-EV.margin){const c={club:best.nm,e:best.e,pw:Math.round(best.dl/best.e*100)},R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});
+  if(best&&(best.ev<ev0-EV.margin||soft.length&&r0.c&&HARD.includes(r0.c.club)&&!HARD.includes(best.nm))){const c={club:best.nm,e:best.e,pw:Math.round(best.dl/best.e*100)},R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});
     out=best.kind==="green"?R("green",GT,DC,c,{ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)}):best.kind==="tee"?R("tee",best.T,best.dl,c,{plan:g.land.length?1:0,ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)})
       :R("layup",best.T,best.dl,c,{left:Math.round(dm(g,best.T[0],best.T[1],P[0],P[1])),ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)});}
   EVC.set(key,out);return out;}
@@ -1449,8 +1456,9 @@ function playsLike(n,b,r,skip,maxc){if(!terrain||!r||!r.c||!r.c.e||r.short||r.ki
   const z0=elevationAt(n,b),z1=elevationAt(n,r.T);if(z0==null||z1==null)return r;const dz=Math.round(z1-z0);
   if(Math.abs(dz)<2)return Object.assign({},r,{dz});
   const pl=r.d+dz,TE=teeOf(n),atTee=dm(G[n],b[0],b[1],TE[0],TE[1])<15,sk=new Set([...(skip||[]),...(r.c.club==="DRIVER"?[]:["DRIVER"])]);
-  if(atTee&&STRAT[BRK]){const ST=STRAT[BRK],att=H18[n-1][1]>=ST.attackSI;(H18[n-1][0]===3?["DRIVER"]:(att&&ST.teeSkipAttack)||ST.teeSkip).forEach(nm=>{if(nm!==r.c.club)sk.add(nm);});}   // uphill tee shots keep the clubs this break allows off the tee
-  const c2=clubPick(pl,maxc||1e9,sk,atTee),step=Math.abs(carryOf(c2&&c2.club)-carryOf(r.c.club));
+  if(atTee&&STRAT[BRK]){const ST=STRAT[BRK],att=H18[n-1][1]>=ST.attackSI;teeSkipOf(n,ST,att).forEach(nm=>{if(nm!==r.c.club)sk.add(nm);});}   // uphill tee shots keep the clubs this break allows off the tee
+  let c2=clubPick(pl,maxc||1e9,sk,atTee);if(c2&&HARD.includes(c2.club)&&!HARD.includes(r.c.club))c2=null;   // a slope never turns a club into 3W / 4 iron: keep the club, a firmer swing
+  const step=Math.abs(carryOf(c2&&c2.club)-carryOf(r.c.club));
   return Object.assign({},r,{dz,plays:pl},c2&&step<=15?{c:c2}:{});}
 /* ---------- screen ---------- */
 const chipEls=[],map=$("map"),ov=$("ov");
