@@ -535,6 +535,10 @@ button.clab i{display:block;font-style:normal;font-size:14px;color:var(--gold)}
 .teeopt{margin:2px 0}
 .teeopt button{display:flex;align-items:baseline;justify-content:center;gap:6px;min-height:34px;padding:2px 6px;font-size:16px;white-space:nowrap;overflow:hidden}
 .teeopt small{display:inline;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.teeopt.own{grid-template-columns:1fr 1fr 1.1fr}
+.teeopt.own.two{grid-template-columns:1fr 1fr}
+.teeopt.own button{flex-direction:column;align-items:center;gap:0;padding:2px 3px;font-size:15px}
+.teeopt.own small{max-width:100%;font-size:11px}
 .dial{height:128px}
 .dial::before{width:100px;height:100px;margin:-50px 0 0 -50px}
 .dial .recbtn{width:54px;height:54px;margin:-27px 0 0 -27px}
@@ -1478,6 +1482,7 @@ function teeOf(n,ti){const g=G[n],i=ti==null?teeI:ti,t=TEES[i],ref=C.base?C.base
   const d=(ref-t.m[n-1])*g.scale,q=g.land[0]||g.pin,L=Math.hypot(q[0]-g.tee[0],q[1]-g.tee[1])||1;
   return[g.tee[0]+(q[0]-g.tee[0])/L*d,g.tee[1]+(q[1]-g.tee[1])/L*d];}
 let sim=false,simBall={};   // simulation mode: a separate ball per hole, never saved
+let tdrag=null;   // this shot's target being dragged on the map
 let simPlan=null,hdrag=null;   // simulation: the whole plan as draggable landing spots (7 Dec 2026)
 const ballOf=n=>{if(sim&&simBall[n])return simBall[n];const h=peek(n);return h.log.length&&h.ball||teeOf(n);};   // before the first recorded shot the ball is always on the tee box
 const m0=v=>Math.round(v);
@@ -1707,6 +1712,18 @@ function simBuild(n,b){const g=G[n],TE=teeOf(n),atTee=dm(g,b[0],b[1],TE[0],TE[1]
   return{n,b:b.join(),pts};}
 function simClub(n,a,T,first){const g=G[n],TE=teeOf(n),tee=first&&dm(g,a[0],a[1],TE[0],TE[1])<15,d=dm(g,a[0],a[1],T[0],T[1]);
   return clubPick(d,1e9,new Set(tee?[]:["DRIVER"]),tee?2:false);}
+/* own target (15 Dec 2026): on the map itself the landing spot of this shot can be dragged; distance, club and the shots after it follow.
+   Kept with the hole (h.tgt) for this ball position, until Safe / Agresif / Saran caddy is tapped. */
+const tgtOf=(h,b)=>h.tgt&&h.tgt.b.join()===b.map(Math.round).join()?h.tgt.T:null;
+function ownRec(n,b,T){const g=G[n],P=g.pin,TE=teeOf(n),tee=dm(g,b[0],b[1],TE[0],TE[1])<15,D=dm(g,b[0],b[1],P[0],P[1]),sk=new Set(tee?[]:["DRIVER"]),
+    cl=bag().filter(([nm])=>!sk.has(nm)).map(([nm,c])=>({club:nm,e:c-C.adj})),max=Math.max(...cl.map(c=>c.e));let d=dm(g,b[0],b[1],T[0],T[1]);
+  const k=d>max?max/d:d<10?10/(d||1):1;if(k!==1){T=[b[0]+(T[0]-b[0])*k,b[1]+(T[1]-b[1])*k];d=dm(g,b[0],b[1],T[0],T[1]);}   // no further than the longest club
+  const left=dm(g,T[0],T[1],P[0],P[1]),green=onGreen(n,T)||left<10,kind=green&&(!tee||H18[n-1][0]===3)?"green":tee?"tee":"layup",minE=Math.min(...cl.map(c=>c.e))*WFULL;
+  let r;if(d<minE)r={kind,T,d,D,left,own:1,short:1,chip:"pitch",c:{club:"PITCH"}};
+  else{wedgeRelax=true;const c=clubPick(d,1e9,sk,tee?2:false)||cl.filter(c=>c.e>=d-.5).pop();wedgeRelax=false;r=playsLike(n,b,{kind,T,d,D,left,own:1,c:Object.assign({pw:Math.round(d/c.e*100)},c)},sk);}
+  r.warn=ownWarn(n,b,T,r.c.e,tee);return r;}
+function ownWarn(n,b,T,e,tee){const g=G[n],w=codeAt(g,T[0],T[1]);
+  return w===2?"air!":evOut(g,T)?"luar lapangan":inTrees(n,T)?"pohon":w===1?"bunker":e&&!shotClear(g,b,T,e)||(tee?treeRun(g,b,T,35)>=12:!e&&treeBlock(g,b,T))?"lewat pohon/air":"";}
 function simReplan(i){const n=simPlan.n,b=ballOf(n),pts=simPlan.pts,a=i?pts[i-1]:b,c=simClub(n,a,pts[i],i===0);
   simPlan.pts=pts.slice(0,i+1).concat(nextShots(n,pts[i],c&&c.club,false,a).map(({r})=>r.T.slice()));}
 function simDraw(n,b){const g=G[n],P=g.pin,pts=simPlan.pts,done=strokes(peek(n));let h="",a=b;const used=[];
@@ -1731,7 +1748,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   else setView(zoomed?viewFor(g,(D>150?[b]:[b,P]).concat(land),FB):FB);   // far away a manual zoom frames ball and landing
   $("zoomBtn").setAttribute("aria-pressed",zoomOverride!=null||!!manualVB);$("zoomBtn").textContent=zoomed||manualVB?"Zoom out":"Zoom";
   drawTerrain(n,g);
-  let h=rings(n,g,D),labs="";   // labs: labels of the follow-up shots, drawn last
+  let h=rings(n,g,D),labs="",grab="";   // labs: labels of the follow-up shots, drawn last; grab: the touch area that drags this shot's target
   if(sim&&(!simPlan||simPlan.n!==n||simPlan.b!==b.join()))simPlan=simBuild(n,b);
   if(sim&&simPlan.pts.length)h+=simDraw(n,b);
   else if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
@@ -1750,7 +1767,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
       return E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';};
     const toGreen=(rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50;
     if(!toGreen&&!rec.short)h+=ovalSvg(ovalOf(b,rec.T,lieNow(n,b)));
-    nextShots(n,rec.T,clubSel||rec.c&&rec.c.club,done===0,b).forEach(({a,r})=>{const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
+    (tdrag&&tdrag.quick?[]:nextShots(n,rec.T,rec.own?null:clubSel||rec.c&&rec.c.club,done===0,b)).forEach(({a,r})=>{const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
       const o=ovalOf(a,r.T,"fairway");h+=ovalSvg(o);if(r.c)planLabel(o,k,r);
       h+='<path d="'+q.d+'" fill="none" stroke="#123a4f" stroke-opacity=".35" stroke-width="'+zx(6)+'" stroke-linecap="round"/><path d="'+q.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(14)+' '+zx(10)+'" stroke-linecap="round"/>';
       if(Math.hypot(r.T[0]-P[0],r.T[1]-P[1])/g.scale>=5)h+='<circle cx="'+r.T[0]+'" cy="'+r.T[1]+'" r="'+zx(14)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(7)+' '+zx(5)+'"/>';
@@ -1764,8 +1781,8 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
         T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],lie=lieNow(n,b),o=missOval(b,T2,D,lie);
       h+=ovalSvg(o);
       h+=
-        '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
-    h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(7)+'"/>';
+        (rec.warn?'':'<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>');}
+    h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="#fff" fill-opacity=".85" stroke="#ffc400" stroke-width="'+zx(7)+'"/><path transform="translate('+X.toFixed(1)+' '+Y.toFixed(1)+') scale('+Z.toFixed(3)+')" d="M0-17L6-9H-6ZM0 17L6 9H-6ZM-17 0L-9-6V6ZM17 0L9-6V6Z" fill="#123a4f"/>';
     const dz=elevationChange(n,b);
     /* distance badge (4 Dec 2026): a round badge on the ball's path just short of the landing ring, bigger numbers, and an outline
        for the risk of this distance with the club in hand: green safe, yellow some trouble or an awkward swing, blue water/OB likely */
@@ -1776,7 +1793,9 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
     h+='<g transform="translate('+bx.toFixed(1)+' '+by.toFixed(1)+') scale('+Z.toFixed(3)+')"><circle r="'+BR+'" fill="#fff" stroke="#123a4f" stroke-width="11"/><circle r="'+BR+'" fill="none" stroke="'+RC+'" stroke-width="7"/>'+
       '<text y="'+(dz?-8:-4)+'" text-anchor="middle" dominant-baseline="central" class="ovt" style="font-size:'+(m0(rec.d).length>3?34:42)+'px" fill="#123a4f">'+m0(rec.d)+'</text>'+
       '<text y="'+(dz?22:24)+'" text-anchor="middle" dominant-baseline="central" class="ovc" style="font-size:17px" fill="#123a4f">'+(dz?(dz>0?"↑":"↓")+Math.abs(dz)+" m":"m")+'</text></g>';
-    if(ct)h+='<text class="ovc"'+fs(26)+' x="'+Math.min(VB[0]+VB[2]-(6+ct.length*7)*Z,Math.max(VB[0]+(6+ct.length*7)*Z,bx)).toFixed(1)+'" y="'+(by+(BR+20)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+ct+'</text>';}
+    if(ct)h+='<text class="ovc"'+fs(26)+' x="'+Math.min(VB[0]+VB[2]-(6+ct.length*7)*Z,Math.max(VB[0]+(6+ct.length*7)*Z,bx)).toFixed(1)+'" y="'+(by+(BR+20)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+ct+'</text>';
+    if(rec.warn)h+='<text class="ovc"'+fs(26)+' x="'+bx.toFixed(1)+'" y="'+(by+(BR+50)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#c8372d" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+rec.warn+'</text>';
+    grab='<g class="tgth" fill="#fff" fill-opacity="0" style="cursor:grab;touch-action:none"><circle cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+zx(84)+'"/><circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+zx(70)+'"/></g>';}
   const TE=teeOf(n);
   if(teeI>0){   // blue / red: placed from the scorecard, measured from the white tee along the line of play; the white tee stays marked as the reference
     const W=teeOf(n,0),dd=TEES[teeI].m[n-1]-TEES[0].m[n-1],tc=TEES[teeI].fill;
@@ -1789,7 +1808,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   h+='<g transform="translate('+P[0]+' '+P[1]+') scale('+Z.toFixed(3)+')"><ellipse rx="11" ry="5" fill="#000" fill-opacity=".45"/><line y2="-58" stroke="#123a4f" stroke-width="4"/><path d="M0-58L32-47L0-36Z" fill="#d2142d"/></g>';   // flag
   h+='<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+zx(22)+'" fill="#fff" stroke="#123a4f" stroke-width="'+zx(6)+'"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+zx(9)+'" fill="#d2142d"/>';
   const hn=peek(n),onDone=hn.on&&hn.on<=strokes(hn)&&hn.putts==null;
-  h+=slopeArrow(n)+terrainLabels(n)+labs;
+  h+=slopeArrow(n)+terrainLabels(n)+labs+grab;
   placeCat();
   ov.innerHTML=h;placeGreen(n,!SHOW_ON||sim?"":!!rec&&rec.kind!=="putt"?"ask":onDone?"done":"");}
 /* reset and tips take turns in one line of the info box, 5 s each */
@@ -1993,7 +2012,7 @@ $("qrisSave").addEventListener("click",async()=>{try{const b=await (await fetch(
 $("qrisImg").addEventListener("error",qrisCheck);$("qrisImg").addEventListener("load",qrisCheck);qrisCheck();
 /* ---------- first-time guide (13 Nov 2026): 5 steps on the play screen, once; again from the menu ---------- */
 const GUIDE=[
- [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Lingkaran di garis bola = jarak ke target; tepinya hijau aman, kuning hati-hati, biru berisiko (air/OB atau stik kurang jauh). Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM."],
+ [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Lingkaran di garis bola = jarak ke target; tepinya hijau aman, kuning hati-hati, biru berisiko (air/OB atau stik kurang jauh). Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM. Mau rencana sendiri? Geser target di peta, stik dan pukulan berikutnya ikut menyesuaikan."],
  [".dial","Setelah memukul, pilih hasilnya","Status melingkar di sekitar bola: DRAW kiri, FADE kanan, TOPPING atas, GROUNDED bawah, OB/AIR/PENALTI di sudut. Lurus? Langsung ketuk bola. Pakai stik lain? Ketuk nama stik."],
  [".recbtn","Lalu tap bola untuk mencatat","Bola di peta pindah ke titik rencana. Kalau bola aslinya di tempat lain, tap peta di posisi bola sebenarnya. Salah catat? Tekan Mulligan di atas peta."],
  [".map","Di green: pilih jumlah putt","Begitu bola di green, pilih 1, 2, 3 atau 4+ putt. Skor hole tersimpan, lalu lanjut ke hole berikutnya."],
@@ -2047,6 +2066,7 @@ function tgtText0(r){
   return"ke fairway terdekat, tidak ada jalur aman di peta";}
 function aimText(n,b,r,pat){
   if(r.short&&r.kind==="green")return"<b>On dulu di mana saja, lalu 2 putt.</b> Jangan kejar pin.";
+  if(r.short&&r.own)return"<b>Pitch pendek ke titik pilihanmu.</b> Sisa "+m0(r.left)+" m.";
   if(r.short)return"<b>Satu pukulan untuk kembali ke fairway.</b> Jangan paksa ke green.";
   const out=[],risk=sideRisk(G[n],b,r.T);
   if(r.p3safe)out.push("<b>Bidik sisi "+r.gap+" green.</b> Jauh dari bunker/air, ayun santai (tempo halus) tapi tetap full. Yang penting ON, bukan dekat bendera.");
@@ -2085,7 +2105,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
   }else{
     const last=h.log[h.log.length-1],recover=!!last&&last.r!=="ok",pat=pattern();
     const prev=[...h.log].reverse().find(e=>carryOf(e.c)>0);
-    rec=aimGap(n,b,adviseAfter(n,b,recover,pat.bench,prev&&prev.c,h.log.length===1&&prev===h.log[0],prev&&prev===last&&!recover?prev.b:null));
+    rec=aimGap(n,b,adviseAfter(n,b,recover,pat.bench,prev&&!prev.tg&&prev.c,h.log.length===1&&prev===h.log[0],prev&&prev===last&&!recover?prev.b:null));
     /* v2 (16 Nov 2026): on the tee of a par 4 or 5 the player picks the tee club: Safe (the plan for this break) or Agresif
        (the longest club that still lands safely, found by driveLong). Shown only when Agresif is a longer club. */
     let teeOpt="";
@@ -2105,12 +2125,16 @@ function render(){bubbleHTML="";resHTML="";catTip="";
           if(shotRisk(n,b,r.T[0],r.T[1],r,r.c.club)==="lo"){alt=r;break;}bag().filter(c=>carryOf(c[0])>=carryOf(r.c.club)).forEach(c=>sk.add(c[0]));}
         if(alt){const pl=rec,on=!!h.sf;if(on)rec=alt;
           teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",alt,1],["Agresif",pl,0]].map(([t,r,v])=>'<button type="button" data-act="teesafe" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}}
+    {const T=sim?null:tgtOf(h,b);if(T&&rec.kind!=="putt"){const sug=rec;rec=ownRec(n,b,T);
+        const own='<button type="button" aria-pressed="true">Pilihanmu<small>'+clubName(scClub(rec))+' · '+m0(rec.d)+' m</small></button>';
+        teeOpt=teeOpt?teeOpt.replace('aria-pressed="true"','aria-pressed="false"').replace('class="teeopt"','class="teeopt own"').replace(/<\/div>$/,own+'</div>')
+          :'<div class="teeopt own two" role="group" aria-label="Pilih target"><button type="button" data-act="tgtoff" aria-pressed="false">Saran caddy<small>'+clubName(scClub(sug))+' · '+m0(sug.d)+' m</small></button>'+own+'</div>';}}
     /* club picked by hand (8 Dec 2026, Pondok Cabe 2): the landing spot moves along the same line to that club's carry (same swing %),
        so the badge, the ring, "sisa" and the follow-up plan show where this club goes; the suggestion stays in rec.c */
     {const cr=rec.c&&carryOf(rec.c.club),cs=clubSel&&carryOf(clubSel);
       if(cr&&cs&&rec.kind!=="putt"&&rec.d>0&&clubSel!==rec.c.club){const P=g.pin,Dp=dm(g,b[0],b[1],P[0],P[1]),d=Math.min(rec.d*cs/cr,Dp+20),k=d/rec.d,
         T=[b[0]+(rec.T[0]-b[0])*k,b[1]+(rec.T[1]-b[1])*k],left=dm(g,T[0],T[1],P[0],P[1]);
-        rec=Object.assign({},rec,{T,d,left,manual:true,kind:rec.kind==="green"&&left>=10?"layup":rec.kind});}}
+        rec=Object.assign({},rec,{T,d,left,manual:true,kind:rec.kind==="green"&&left>=10?"layup":rec.kind},rec.own?{warn:ownWarn(n,b,T,cs-C.adj,!h.log.length)}:{});}}
     const putt=rec.kind==="putt",est=putt?2:rec.D<=50?3:3+Math.ceil(Math.max(0,rec.D-150)/150),ht=holeTarget(cur),tg=Math.max(ht,s+est),over=tg-ht;   // over: strokes beyond this hole's planned target
     catTip=putt?"":rec.short&&rec.kind==="green"&&TIPS[rec.chip]?"<b>Tips chipping</b>"+TIPS[rec.chip]:recover&&TIPS[last.r]?"<b>Tips recovery</b>"+TIPS[last.r]:"";
     const fb=putt?null:frontBack(n,b);
@@ -2159,7 +2183,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
 /* ---------- actions ---------- */
 const clampB=(g,p)=>[Math.min(1070,Math.max(10,m0(p[0]))),Math.min(g.bot-2,Math.max(g.top+2,m0(p[1])))];
 function logShot(r,pk){if(r==="pen"&&pk==="prov"){r="prov";pk=undefined;}zoomOverride=null;manualVB=null;penOpen=false;picked=null;const used=clubSel,lieUsed=lieNow(cur+1,ballOf(cur+1));clubSel=null;lieSel=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
-  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b,l:lieUsed},pk?{p:pk}:{},h.gps&&h.gps.b[0]===b[0]&&h.gps.b[1]===b[1]?{gps:[h.gps.ll[0],h.gps.ll[1],h.gps.acc]}:{}));delete h.gps;
+  h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b,l:lieUsed},pk?{p:pk}:{},rec.own?{tg:1}:{},h.gps&&h.gps.b[0]===b[0]&&h.gps.b[1]===b[1]?{gps:[h.gps.ll[0],h.gps.ll[1],h.gps.acc]}:{}));delete h.gps;
   const L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L];let nb=b;note="";
   if(r==="ok")nb=T.slice();
   else if(r==="duff"){const f=Math.min(L,Math.max(.25*L,5*g.scale));nb=[b[0]+u[0]*f,b[1]+u[1]*f];}
@@ -2186,8 +2210,9 @@ function onAct(ev){const bt=ev.target.closest("[data-act]");if(!bt)return;if(bt.
     delete h.prov;save();render();}
   else if(a==="lie"){const o=["fairway","rough","bunker"],L=lieNow(cur+1,ballOf(cur+1));lieSel=o[(o.indexOf(L)+1)%3];render();}
   else if(a==="penmenu"){penOpen=!penOpen;render();}
-  else if(a==="teeopt"){h.agr=+bt.dataset.v;save();render();}
-  else if(a==="teesafe"){h.sf=+bt.dataset.v;save();render();}
+  else if(a==="teeopt"){h.agr=+bt.dataset.v;delete h.tgt;clubSel=null;save();render();}
+  else if(a==="tgtoff"){delete h.tgt;clubSel=null;save();render();}
+  else if(a==="teesafe"){h.sf=+bt.dataset.v;delete h.tgt;clubSel=null;save();render();}
   else if(a==="putt"){if(SOUND&&+bt.dataset.v>0)puttSound();h.putts=+bt.dataset.v;note="";save();render();if(cur+1===9||cur+1===18)askSave("h"+(cur+1),"9 hole selesai! Masuk dengan nomor HP atau Gmail supaya skor dan statistik pukulan ronde ini tersimpan.");}
   else if(a==="on"){const pk=picked;logShot(pk?pk.v:"ok",pk&&pk.p||undefined);h.ball=G[cur+1].pin.slice();h.on=strokes(h);note="";save();render();}
   else if(a==="plus"){h.adj=(h.adj||0)+1;save();render();}
@@ -2236,6 +2261,18 @@ map.addEventListener("pointermove",ev=>{if(!hdrag||ev.pointerId!==hdrag.id)retur
 const hlift=ev=>{if(!hdrag||ev.pointerId!==hdrag.id)return;ev.stopImmediatePropagation();cancelAnimationFrame(hdrag.raf);const i=hdrag.i;hdrag=null;dragged=true;   // no tap after a drag
   simPlan.moved=1;simReplan(i);render();};
 map.addEventListener("pointerup",hlift,true);map.addEventListener("pointercancel",hlift,true);
+/* own target: the finger moves the spot by the distance it travels (grab the badge and the spot stays visible); the line, distance and club
+   follow at once, the shots after it as soon as the finger rests */
+map.addEventListener("pointerdown",ev=>{const t=!sim&&!tdrag&&!ptr.size&&rec&&rec.kind!=="putt"&&ev.target.closest&&ev.target.closest(".tgth");if(!t)return;
+  ev.stopImmediatePropagation();ev.preventDefault();const q=svgPt(ev);tdrag={id:ev.pointerId,dx:rec.T[0]-q.x,dy:rec.T[1]-q.y,x:ev.clientX,y:ev.clientY,raf:0,t:0,vb:manualVB,moved:false,quick:false};dragged=false;map.setPointerCapture(ev.pointerId);},true);
+map.addEventListener("pointermove",ev=>{const t=tdrag;if(!t||ev.pointerId!==t.id)return;ev.stopImmediatePropagation();if(!t.moved&&Math.hypot(ev.clientX-t.x,ev.clientY-t.y)<6)return;
+  if(!t.moved){t.moved=true;manualVB=VB.slice();clubSel=null;}
+  const n=cur+1,b=ballOf(n),q=svgPt(ev);t.T=clampB(G[n],[q.x+t.dx,q.y+t.dy]);clearTimeout(t.t);
+  if(!t.raf)t.raf=requestAnimationFrame(()=>{t.raf=0;if(tdrag!==t)return;rec=ownRec(n,b,t.T);t.quick=true;drawMap(n,b);});
+  t.t=setTimeout(()=>{if(tdrag!==t)return;t.quick=false;drawMap(n,b);},140);},true);
+const tlift=ev=>{const t=tdrag;if(!t||ev.pointerId!==t.id)return;ev.stopImmediatePropagation();cancelAnimationFrame(t.raf);clearTimeout(t.t);tdrag=null;if(!t.moved)return;
+  dragged=true;manualVB=t.vb;const n=cur+1,b=ballOf(n);hole(n).tgt={b:b.map(Math.round),T:ownRec(n,b,t.T).T.map(v=>Math.round(v*10)/10)};note="";save();render();};
+map.addEventListener("pointerup",tlift,true);map.addEventListener("pointercancel",tlift,true);
 /* stand at the ball, tap: the ball moves to the GPS fix; the fix is kept with the next recorded shot for the replay and stats */
 $("gpsBtn").addEventListener("click",()=>{const n=cur+1,bt=$("gpsBtn");bt.disabled=true;bt.textContent="📍 Mencari…";
   navigator.geolocation.getCurrentPosition(pos=>{bt.disabled=false;bt.textContent="📍 Posisi GPS";
