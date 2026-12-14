@@ -1482,7 +1482,7 @@ function teeOf(n,ti){const g=G[n],i=ti==null?teeI:ti,t=TEES[i],ref=C.base?C.base
   const d=(ref-t.m[n-1])*g.scale,q=g.land[0]||g.pin,L=Math.hypot(q[0]-g.tee[0],q[1]-g.tee[1])||1;
   return[g.tee[0]+(q[0]-g.tee[0])/L*d,g.tee[1]+(q[1]-g.tee[1])/L*d];}
 let sim=false,simBall={};   // simulation mode: a separate ball per hole, never saved
-let tdrag=null;   // this shot's target being dragged on the map
+let planT=[],tdrag=null;   // this shot's target being dragged on the map
 let simPlan=null,hdrag=null;   // simulation: the whole plan as draggable landing spots (7 Dec 2026)
 const ballOf=n=>{if(sim&&simBall[n])return simBall[n];const h=peek(n);return h.log.length&&h.ball||teeOf(n);};   // before the first recorded shot the ball is always on the tee box
 const m0=v=>Math.round(v);
@@ -1720,7 +1720,26 @@ function simClub(n,a,T,first){const g=G[n],TE=teeOf(n),tee=first&&dm(g,a[0],a[1]
   return clubPick(d,1e9,new Set(tee?[]:["DRIVER"]),tee?2:false);}
 /* own target (15 Dec 2026): on the map itself the landing spot of this shot can be dragged; distance, club and the shots after it follow.
    Kept with the hole (h.tgt) for this ball position, until Safe / Agresif / Saran caddy is tapped. */
-const tgtOf=(h,b)=>h.tgt&&h.tgt.b.join()===b.map(Math.round).join()?h.tgt.T:null;
+/* the whole plan, green to tee (15 Dec 2026): the spots of the shots after this one can be dragged too, the approach first. h.tgt.pts keeps them;
+   T null = this shot stays the caddy's own. After a recorded shot the rest goes on (t.s = strokes) while the next spot can be reached. */
+let ownPts=[];
+function tgtOf(n,h,b){const t=h.tgt;if(!t)return null;if(t.b)return t.b.join()===b.map(Math.round).join()?t:null;if(t.s!==strokes(h))return null;
+  const d=dm(G[n],b[0],b[1],t.T[0],t.T[1]),r=ownRec(n,b,t.T);return d>=30&&d<=r.d+1&&(!r.warn||r.warn==="bunker")?t:null;}
+const reachOf=tee=>Math.max(...bag().filter(([nm])=>tee||nm!=="DRIVER"&&!HARD.includes(nm)).map(c=>c[1]-C.adj));
+function followUps(n,b,pts,quick,prev,tee){const g=G[n],out=[],M=reachOf(false);let a=rec.T,from=b;
+  for(const p of pts){const d=dm(g,a[0],a[1],p[0],p[1]),k=Math.min(1,M*.99/d);if(d<10)break;const r=ownRec(n,a,[a[0]+(p[0]-a[0])*k,a[1]+(p[1]-a[1])*k]);out.push({a,r});from=a;a=r.T;if(k<1)break;}   // out of reach: as far as the club goes toward it
+  if(quick||out.length&&onGreen(n,a))return out;return out.concat(nextShots(n,a,out.length?null:prev,tee&&!out.length,from));}
+/* S: the spots of the plan, i: the one dragged to T, fix: how many after the first were set by hand. Backwards from T: a spot before it stays when the club
+   out of it still fits, is left out when T is in reach without it, else moves to the nearest good spot. Spots set by hand after T stay while in reach. */
+function backPlan(n,b,S,i,T,fix){const g=G[n],D=(p,q)=>dm(g,p[0],p[1],q[0],q[1]),M=reachOf(false)*.97,TE=teeOf(n),R0=reachOf(D(b,TE)<15),P=S.slice(0,Math.max(i,fix)+1);P[i]=T;let moved=i===0,j=i;
+  while(j>0){const prev=j>1?P[j-2]:b,Q=P[j-1],d=D(Q,P[j]);
+    if(D(prev,P[j])<=(j>1?M:R0)&&!ownRec(n,prev,P[j]).warn){P.splice(j-1,1);if(j===1)moved=true;j--;continue;}
+    if(d>=60&&d<=M)break;
+    const c=[];for(let r=60;r<=M;r+=8)for(let a=0;a<360;a+=10){const X=[P[j][0]+Math.cos(a*Math.PI/180)*r*g.scale,P[j][1]+Math.sin(a*Math.PI/180)*r*g.scale];if(evOut(g,X))continue;
+      c.push([D(X,Q)+Math.max(0,D(prev,X)-(j>1?1e3:R0))*9+(codeAt(g,X[0],X[1])||inTrees(n,X)?60:fwAt(n,X[0],X[1])===false?25:0),X,r]);}
+    if(!c.length)break;c.sort((x,y)=>x[0]-y[0]);const near=c.slice(0,40).map(x=>[x[0]+(shotClear(g,x[1],P[j],x[2])?0:60),x[1]]).sort((x,y)=>x[0]-y[0]);
+    P[j-1]=near[0][1];if(j===1)moved=true;j--;}
+  return{P,moved};}
 function ownRec(n,b,T){const g=G[n],P=g.pin,TE=teeOf(n),tee=dm(g,b[0],b[1],TE[0],TE[1])<15,D=dm(g,b[0],b[1],P[0],P[1]),sk=new Set(tee?[]:["DRIVER"]),
     cl=bag().filter(([nm])=>!sk.has(nm)).map(([nm,c])=>({club:nm,e:c-C.adj})),max=Math.max(...cl.map(c=>c.e));let d=dm(g,b[0],b[1],T[0],T[1]);
   const k=d>max?max/d:d<10?10/(d||1):1;if(k!==1){T=[b[0]+(T[0]-b[0])*k,b[1]+(T[1]-b[1])*k];d=dm(g,b[0],b[1],T[0],T[1]);}   // no further than the longest club
@@ -1758,11 +1777,11 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   if(sim&&(!simPlan||simPlan.n!==n||simPlan.b!==b.join()))simPlan=simBuild(n,b);
   if(sim&&simPlan.pts.length)h+=simDraw(n,b);
   else if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
-    let end=rec.T;const used=[[X-60*Z,Y-40*Z,120*Z,190*Z]];   // label boxes taken (the first: ring and badge of this shot), so follow-up labels do not stack
-    const planLabel=(o,k,r,wr)=>{const t1=clubName(r.c.club),t2=ordShot(k)+" · "+m0(r.d)+" m",w=(Math.max(t1.length*19,t2.length*15,wr.length*13.5)+26)*Z,H=(wr?112:82)*Z,gap=Math.max(o.rx,o.ry)*.8+12*Z;let best=null;   // big enough to read at a glance: club first, then shot and distance
+    let end=rec.T,pills="",spots="";planT=[rec.T];const used=[[X-60*Z,Y-40*Z,120*Z,190*Z]];   // label boxes taken (the first: ring and badge of this shot), so follow-up labels do not stack
+    const planLabel=(o,k,r,wr,hi)=>{const t1=clubName(r.c.club),t2=ordShot(k)+" · "+m0(r.d)+" m",w=(Math.max(t1.length*19,t2.length*15,wr.length*13.5)+26)*Z,H=(wr?112:82)*Z,gap=Math.max(o.rx,o.ry)*.8+12*Z;let best=null;   // big enough to read at a glance: club first, then shot and distance
       for(let dy=0;dy<8&&!best;dy++)for(const sg of dy?[1,-1]:[1])for(const sd of [-1,1]){const x=sd<0?o.c[0]-gap-w:o.c[0]+gap,y=o.c[1]-H/2+sg*dy*30*Z;
         if(!best&&x>VB[0]&&x+w<VB[0]+VB[2]&&y>VB[1]+4*Z&&!used.some(u=>x<u[0]+u[2]&&x+w>u[0]&&y<u[1]+u[3]&&y+H>u[1]))best=[x,y,sd];}
-      if(!best)return;used.push([best[0],best[1],w,H]);const mx=(best[0]+w/2).toFixed(1),ex=best[2]<0?best[0]+w:best[0];
+      if(!best)return;used.push([best[0],best[1],w,H]);if(hi)pills+='<rect data-i="'+hi+'" x="'+best[0].toFixed(1)+'" y="'+best[1].toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+H.toFixed(1)+'"/>';const mx=(best[0]+w/2).toFixed(1),ex=best[2]<0?best[0]+w:best[0];
       labs+='<line x1="'+ex.toFixed(1)+'" y1="'+(best[1]+H/2).toFixed(1)+'" x2="'+r.T[0].toFixed(1)+'" y2="'+r.T[1].toFixed(1)+'" stroke="#123a4f" stroke-width="'+zx(3)+'"/><rect x="'+best[0].toFixed(1)+'" y="'+best[1].toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+H.toFixed(1)+'" rx="'+zx(14)+'" fill="#fff" stroke="#123a4f" stroke-width="'+zx(4)+'"/>'+
         '<text class="ovc"'+fs(38)+' x="'+mx+'" y="'+(best[1]+27*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f">'+t1+'</text><text class="ovc"'+fs(29)+' x="'+mx+'" y="'+(best[1]+60*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#0b5e8a">'+t2+'</text>'+(wr?'<text class="ovc"'+fs(27)+' x="'+mx+'" y="'+(best[1]+90*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#c8372d">'+wr+'</text>':'');};
     const done=strokes(peek(n));let k=done+1;
@@ -1773,10 +1792,13 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
       return E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="'+(wr?"#c8372d":"#0b5e8a")+'" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';};
     const toGreen=(rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50;
     let wr0="";if(!toGreen&&!rec.short){const o=ovalOf(b,rec.T,lieNow(n,b));wr0=ovalRisk(n,o);h+=ovalSvg(o,wr0);}
-    (tdrag&&tdrag.quick?[]:nextShots(n,rec.T,rec.own?null:clubSel||rec.c&&rec.c.club,done===0,b)).forEach(({a,r})=>{const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
-      const o=ovalOf(a,r.T,"fairway"),wr=ovalRisk(n,o);h+=ovalSvg(o,wr);if(r.c)planLabel(o,k,r,wr);
+    followUps(n,b,tdrag&&tdrag.moved?tdrag.pts:ownPts,tdrag&&tdrag.quick,rec.own?null:clubSel||rec.c&&rec.c.club,done===0).forEach(({a,r})=>{planT.push(r.T);const hi=r.d>=40?planT.length-1:0;   // hi: can be dragged (chips and putts follow by themselves)
+     const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
+      const o=ovalOf(a,r.T,"fairway"),wr=r.warn||ovalRisk(n,o);h+=ovalSvg(o,wr);if(r.c)planLabel(o,k,r,wr,hi);
       h+='<path d="'+q.d+'" fill="none" stroke="#123a4f" stroke-opacity=".35" stroke-width="'+zx(6)+'" stroke-linecap="round"/><path d="'+q.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(14)+' '+zx(10)+'" stroke-linecap="round"/>';
-      if(Math.hypot(r.T[0]-P[0],r.T[1]-P[1])/g.scale>=5)h+='<circle cx="'+r.T[0]+'" cy="'+r.T[1]+'" r="'+zx(14)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(7)+' '+zx(5)+'"/>';
+      if(hi){h+='<circle cx="'+r.T[0].toFixed(1)+'" cy="'+r.T[1].toFixed(1)+'" r="'+zx(15)+'" fill="#fff" stroke="#123a4f" stroke-width="'+zx(5)+'"/><circle cx="'+r.T[0].toFixed(1)+'" cy="'+r.T[1].toFixed(1)+'" r="'+zx(6)+'" fill="#ffc400"/>';
+        spots+='<circle data-i="'+hi+'" data-s="1" cx="'+r.T[0].toFixed(1)+'" cy="'+r.T[1].toFixed(1)+'" r="'+zx(64)+'"/>';}
+      else if(Math.hypot(r.T[0]-P[0],r.T[1]-P[1])/g.scale>=5)h+='<circle cx="'+r.T[0]+'" cy="'+r.T[1]+'" r="'+zx(14)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(7)+' '+zx(5)+'"/>';
     });
     if(Math.hypot(P[0]-end[0],P[1]-end[1])/g.scale>=5){   // no plan reaches the hole: thin line with what is left
       h+='<line x1="'+end[0]+'" y1="'+end[1]+'" x2="'+P[0]+'" y2="'+P[1]+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(12)+' '+zx(9)+'"/>';
@@ -1801,7 +1823,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
       '<text y="'+(dz?22:24)+'" text-anchor="middle" dominant-baseline="central" class="ovc" style="font-size:17px" fill="#123a4f">'+(dz?(dz>0?"↑":"↓")+Math.abs(dz)+" m":"m")+'</text></g>';
     if(ct)h+='<text class="ovc"'+fs(26)+' x="'+Math.min(VB[0]+VB[2]-(6+ct.length*7)*Z,Math.max(VB[0]+(6+ct.length*7)*Z,bx)).toFixed(1)+'" y="'+(by+(BR+20)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+ct+'</text>';
     const wt=rec.warn||wr0;if(wt)h+='<text class="ovc"'+fs(26)+' x="'+bx.toFixed(1)+'" y="'+(by+(BR+50)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#c8372d" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+wt+'</text>';
-    grab='<g class="tgth" fill="#fff" fill-opacity="0" style="cursor:grab;touch-action:none"><circle cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+zx(84)+'"/><circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+zx(70)+'"/></g>';}
+    grab='<g class="tgth" fill="#fff" fill-opacity="0" style="cursor:grab;touch-action:none">'+spots+'<circle data-i="0" data-s="1" cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+zx(84)+'"/>'+pills+'<circle data-i="0" cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+zx(70)+'"/></g>';}
   const TE=teeOf(n);
   if(teeI>0){   // blue / red: placed from the scorecard, measured from the white tee along the line of play; the white tee stays marked as the reference
     const W=teeOf(n,0),dd=TEES[teeI].m[n-1]-TEES[0].m[n-1],tc=TEES[teeI].fill;
@@ -2018,7 +2040,7 @@ $("qrisSave").addEventListener("click",async()=>{try{const b=await (await fetch(
 $("qrisImg").addEventListener("error",qrisCheck);$("qrisImg").addEventListener("load",qrisCheck);qrisCheck();
 /* ---------- first-time guide (13 Nov 2026): 5 steps on the play screen, once; again from the menu ---------- */
 const GUIDE=[
- [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Lingkaran di garis bola = jarak ke target; tepinya hijau aman, kuning hati-hati, biru berisiko (air/OB atau stik kurang jauh). Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM. Mau rencana sendiri? Geser target di peta, stik dan pukulan berikutnya ikut menyesuaikan."],
+ [".shot","Saran Parkutut Caddy","Kotak kuning = club untuk pukulan ini. Lingkaran di garis bola = jarak ke target; tepinya hijau aman, kuning hati-hati, biru berisiko (air/OB atau stik kurang jauh). Garis kuning di peta = rencana pukulan berikutnya (2nd, 3rd …). Bidik ke titik AIM. Mau rencana sendiri? Geser target di peta, termasuk titik approach: pukulan lain ikut menyesuaikan sampai ke tee."],
  [".dial","Setelah memukul, pilih hasilnya","Status melingkar di sekitar bola: DRAW kiri, FADE kanan, TOPPING atas, GROUNDED bawah, OB/AIR/PENALTI di sudut. Lurus? Langsung ketuk bola. Pakai stik lain? Ketuk nama stik."],
  [".recbtn","Lalu tap bola untuk mencatat","Bola di peta pindah ke titik rencana. Kalau bola aslinya di tempat lain, tap peta di posisi bola sebenarnya. Salah catat? Tekan Mulligan di atas peta."],
  [".map","Di green: pilih jumlah putt","Begitu bola di green, pilih 1, 2, 3 atau 4+ putt. Skor hole tersimpan, lalu lanjut ke hole berikutnya."],
@@ -2131,7 +2153,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
           if(shotRisk(n,b,r.T[0],r.T[1],r,r.c.club)==="lo"){alt=r;break;}bag().filter(c=>carryOf(c[0])>=carryOf(r.c.club)).forEach(c=>sk.add(c[0]));}
         if(alt){const pl=rec,on=!!h.sf;if(on)rec=alt;
           teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",alt,1],["Agresif",pl,0]].map(([t,r,v])=>'<button type="button" data-act="teesafe" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}}
-    {const T=sim?null:tgtOf(h,b);if(T&&rec.kind!=="putt"){const sug=rec;rec=ownRec(n,b,T);
+    ownPts=[];{const t=sim?null:tgtOf(n,h,b);if(t&&rec.kind!=="putt"){const sug=rec;if(t.T)rec=ownRec(n,b,t.T);ownPts=t.pts||[];
         const own='<button type="button" aria-pressed="true">Pilihanmu<small>'+clubName(scClub(rec))+' · '+m0(rec.d)+' m</small></button>';
         teeOpt=teeOpt?teeOpt.replace('aria-pressed="true"','aria-pressed="false"').replace('class="teeopt"','class="teeopt own"').replace(/<\/div>$/,own+'</div>')
           :'<div class="teeopt own two" role="group" aria-label="Pilih target"><button type="button" data-act="tgtoff" aria-pressed="false">Saran caddy<small>'+clubName(scClub(sug))+' · '+m0(sug.d)+' m</small></button>'+own+'</div>';}}
@@ -2190,6 +2212,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
 const clampB=(g,p)=>[Math.min(1070,Math.max(10,m0(p[0]))),Math.min(g.bot-2,Math.max(g.top+2,m0(p[1])))];
 function logShot(r,pk){if(r==="pen"&&pk==="prov"){r="prov";pk=undefined;}zoomOverride=null;manualVB=null;penOpen=false;picked=null;const used=clubSel,lieUsed=lieNow(cur+1,ballOf(cur+1));clubSel=null;lieSel=null;const n=cur+1,h=hole(n),g=G[n],b=ballOf(n).slice(),T=rec.T;
   h.log.push(Object.assign({r,c:used||(rec.c?rec.c.club:""),s:rec.short?1:0,b,l:lieUsed},pk?{p:pk}:{},rec.own?{tg:1}:{},h.gps&&h.gps.b[0]===b[0]&&h.gps.b[1]===b[1]?{gps:[h.gps.ll[0],h.gps.ll[1],h.gps.acc]}:{}));delete h.gps;
+  if(ownPts.length)h.tgt={s:strokes(h),T:ownPts[0],pts:ownPts.slice(1),prev:h.tgt};
   const L=Math.hypot(T[0]-b[0],T[1]-b[1])||1,u=[(T[0]-b[0])/L,(T[1]-b[1])/L];let nb=b;note="";
   if(r==="ok")nb=T.slice();
   else if(r==="duff"){const f=Math.min(L,Math.max(.25*L,5*g.scale));nb=[b[0]+u[0]*f,b[1]+u[1]*f];}
@@ -2200,7 +2223,7 @@ function logShot(r,pk){if(r==="pen"&&pk==="prov"){r="prov";pk=undefined;}zoomOve
   h.ball=clampB(g,nb);save();render();}
 function undo(){const h=hole(cur+1);note="";picked=null;clubSel=null;lieSel=null;
   if(h.putts!=null){h.putts=null;h.adj=0;}
-  else{const e=h.log.pop();if(e)h.ball=e.b;if(h.on>strokes(h))delete h.on;if(h.prov&&h.prov.i>=h.log.length)delete h.prov;}
+  else{const e=h.log.pop();if(e){h.ball=e.b;if(h.tgt&&h.tgt.prev&&h.tgt.s>strokes(h))h.tgt=h.tgt.prev;}if(h.on>strokes(h))delete h.on;if(h.prov&&h.prov.i>=h.log.length)delete h.prov;}
   save();render();}
 $("greenBtn").addEventListener("click",ev=>onAct(ev));$("puttPop").addEventListener("click",ev=>onAct(ev));$("resbar").addEventListener("click",ev=>onAct(ev));
 $("card").addEventListener("click",ev=>onAct(ev));
@@ -2270,14 +2293,18 @@ map.addEventListener("pointerup",hlift,true);map.addEventListener("pointercancel
 /* own target: the finger moves the spot by the distance it travels (grab the badge and the spot stays visible); the line, distance and club
    follow at once, the shots after it as soon as the finger rests */
 map.addEventListener("pointerdown",ev=>{const t=!sim&&!tdrag&&!ptr.size&&rec&&rec.kind!=="putt"&&ev.target.closest&&ev.target.closest(".tgth");if(!t)return;
-  ev.stopImmediatePropagation();ev.preventDefault();const q=svgPt(ev);tdrag={id:ev.pointerId,dx:rec.T[0]-q.x,dy:rec.T[1]-q.y,x:ev.clientX,y:ev.clientY,raf:0,t:0,vb:manualVB,moved:false,quick:false};dragged=false;map.setPointerCapture(ev.pointerId);},true);
+  ev.stopImmediatePropagation();ev.preventDefault();const q=svgPt(ev);let i=+ev.target.dataset.i;
+  if(ev.target.dataset.s)i=[...t.querySelectorAll("[data-s]")].map(e=>[+e.dataset.i,Math.hypot(planT[+e.dataset.i][0]-q.x,planT[+e.dataset.i][1]-q.y)]).sort((x,y)=>x[1]-y[1])[0][0];   // spots close together: the nearest one
+  tdrag={id:ev.pointerId,i,S:planT.slice(),fix:ownPts.length,rec0:rec,pts:[],dx:planT[i][0]-q.x,dy:planT[i][1]-q.y,x:ev.clientX,y:ev.clientY,raf:0,t:0,vb:manualVB,moved:false,quick:false};dragged=false;map.setPointerCapture(ev.pointerId);},true);
 map.addEventListener("pointermove",ev=>{const t=tdrag;if(!t||ev.pointerId!==t.id)return;ev.stopImmediatePropagation();if(!t.moved&&Math.hypot(ev.clientX-t.x,ev.clientY-t.y)<6)return;
   if(!t.moved){t.moved=true;manualVB=VB.slice();clubSel=null;}
   const n=cur+1,b=ballOf(n),q=svgPt(ev);t.T=clampB(G[n],[q.x+t.dx,q.y+t.dy]);clearTimeout(t.t);
-  if(!t.raf)t.raf=requestAnimationFrame(()=>{t.raf=0;if(tdrag!==t)return;rec=ownRec(n,b,t.T);t.quick=true;drawMap(n,b);});
+  if(!t.raf)t.raf=requestAnimationFrame(()=>{t.raf=0;if(tdrag!==t)return;dragPlan(n,b,t);t.quick=true;drawMap(n,b);});
   t.t=setTimeout(()=>{if(tdrag!==t)return;t.quick=false;drawMap(n,b);},140);},true);
+const dragPlan=(n,b,t)=>{const {P,moved}=backPlan(n,b,t.S,t.i,t.T,t.fix);rec=moved?ownRec(n,b,P[0]):t.rec0;t.pts=P.slice(1);};
 const tlift=ev=>{const t=tdrag;if(!t||ev.pointerId!==t.id)return;ev.stopImmediatePropagation();cancelAnimationFrame(t.raf);clearTimeout(t.t);tdrag=null;if(!t.moved)return;
-  dragged=true;manualVB=t.vb;const n=cur+1,b=ballOf(n);hole(n).tgt={b:b.map(Math.round),T:ownRec(n,b,t.T).T.map(v=>Math.round(v*10)/10)};note="";save();render();};
+  dragged=true;manualVB=t.vb;const n=cur+1,b=ballOf(n);dragPlan(n,b,t);const r1=p=>p.map(v=>Math.round(v*10)/10);
+  hole(n).tgt={b:b.map(Math.round),T:rec.own?r1(rec.T):null,pts:t.pts.map(r1)};note="";save();render();};
 map.addEventListener("pointerup",tlift,true);map.addEventListener("pointercancel",tlift,true);
 /* stand at the ball, tap: the ball moves to the GPS fix; the fix is kept with the next recorded shot for the replay and stats */
 $("gpsBtn").addEventListener("click",()=>{const n=cur+1,bt=$("gpsBtn");bt.disabled=true;bt.textContent="📍 Mencari…";
