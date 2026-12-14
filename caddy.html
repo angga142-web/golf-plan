@@ -971,17 +971,21 @@ function pattern(){let L=0,R=0;const by={};
    Added: after a bad shot (recover) nothing longer than a 7 iron; clubs that failed twice today are left out.
    Trees and OB are not in the map data: check them by eye. */
 const MAXP=.95;
-const WEDGE=/^(PW|GW|SW|LW)$/,MINPW=.8;   // rule (11 Nov 2026): at least 80% swing, only wedges go lower
+const WEDGE=/^(PW|GW|SW|LW)$/,MINPW=.9;   // rule (15 Dec 2026, was 80%): a high handicap cannot control a swing under 90%, so no full shot is planned below it
 /* tee (11 Nov 2026): a tee shot cannot be held back, it is always a 90-100% swing, wedges included */
-/* rule (12 Nov 2026): for break 90/100 a wedge into the green is a full swing (85-95%); the in-between short pitch only when nothing else fits (wedgeRelax) */
-const WFULL=.8,wedgeFull=()=>bag().filter(([nm])=>WEDGE.test(nm)).map(([nm,c])=>[(c-C.adj)*WFULL,(c-C.adj)*MAXP]);   // full-wedge distance windows
+/* rule (12 Nov 2026): for break 90/100 a wedge into the green is a full swing (90-95%); the in-between short pitch only when nothing else fits (wedgeRelax) */
+const WFULL=.9,wedgeFull=()=>bag().filter(([nm])=>WEDGE.test(nm)).map(([nm,c])=>[(c-C.adj)*WFULL,(c-C.adj)*MAXP]);   // full-wedge distance windows
 /* favourites (12 Nov 2026): up to three starred clubs; when one of them fits the shot it is chosen over the default pick */
 let FAV=[];try{const v=JSON.parse(localStorage.getItem("caddy-fav-v1")||"[]");if(Array.isArray(v))FAV=v.slice(0,3);}catch(e){}
 /* rule (9 Dec 2026, Pondok Cabe): 3W and 4 iron are the last resort, played only when no other club does the job */
 const HARD=["WOOD","4 IRON"];
-function clubPick(d,maxCarry,skip,tee){return clubPick0(d,maxCarry,new Set([...(skip||[]),...HARD]),tee)||clubPick0(d,maxCarry,skip,tee);}
-function clubPick0(d,maxCarry,skip,tee){const hi=tee?1:MAXP;let best=null,fav=null;
-  for(const[nm,c] of bag()){if(c>maxCarry||(skip&&skip.has(nm)))continue;const e=c-C.adj,w=WEDGE.test(nm),part=wedgeRelax,lo=tee===true?.9:w&&!part?WFULL:MINPW;   // tee 2: tee rules relaxed, still up to a full 100% strike
+function clubPick(d,maxCarry,skip,tee){const sk=new Set([...(skip||[]),...HARD]),part=wedgeRelax&&tee!==true;
+  /* 90-95% first; between two clubs a 100% strike; then 3W / 4 iron; a wedge distance still in a gap takes the nearest full wedge (a few metres off, on the green) */
+  return clubPick0(d,maxCarry,sk,tee)||(tee?null:clubPick0(d,maxCarry,sk,tee,1))||clubPick0(d,maxCarry,skip,tee)||(part?wedgeNear(d,maxCarry,skip)||clubPick0(d,maxCarry,skip,tee,0,true):null);}
+function wedgeNear(d,maxCarry,skip){let best=null;for(const[nm,c] of bag()){if(!WEDGE.test(nm)||c>maxCarry||skip&&skip.has(nm))continue;const e=c-C.adj,off=d<e*WFULL?e*WFULL-d:d-e;
+    if(off<=5&&(!best||off<best.off))best={off,c:{club:nm,e,pw:d>e?100:Math.round(WFULL*100)}};}return best&&best.c;}
+function clubPick0(d,maxCarry,skip,tee,full,part){const hi=tee||full?1:MAXP;let best=null,fav=null;
+  for(const[nm,c] of bag()){if(c>maxCarry||(skip&&skip.has(nm)))continue;const e=c-C.adj,w=WEDGE.test(nm),lo=tee===true?.9:w?WFULL:MINPW;   // tee 2: tee rules relaxed, still up to a full 100% strike
     if(e*hi>=d&&(d>=e*lo||tee!==true&&w&&part)){best={club:nm,e,pw:Math.round(d/e*100)};if(FAV.includes(nm))fav=best;}}return fav||best;}
 function shotClear(g,a,T,e){const L=dm(g,a[0],a[1],T[0],T[1]);let w=0;
   for(let i=1;i<=60;i++){const t=i/60;if(codeAt(g,a[0]+(T[0]-a[0])*t,a[1]+(T[1]-a[1])*t)===2)w=t*L;}
@@ -1048,7 +1052,7 @@ function onSafeSide(n,b,res){if(!res||!res.T||fwAt(n,res.T[0],res.T[1])===null||
     if(!best||sc-Math.abs(off)*.05>best.sc)best={sc:sc-Math.abs(off)*.05,T:[x,y]};}
   if(!best)return res;const d=dm(g,b[0],b[1],best.T[0],best.T[1]);
   if(res.c&&res.c.e&&res.c.club&&d/res.c.e<(WEDGE.test(res.c.club)?WFULL:MINPW))return res;
-  if(res.c&&res.c.e&&d>res.c.e+.5)return res;   // the safer side would need more than a full strike: keep the spot   // the safer side would need less than an 80% swing: keep the spot
+  if(res.c&&res.c.e&&d>res.c.e+.5)return res;   // the safer side would need more than a full strike: keep the spot   // the safer side would need less than a 90% swing: keep the spot
   return Object.assign({},res,{T:best.T,d,c:res.c&&res.c.e?Object.assign({},res.c,{pw:Math.round(d/res.c.e*100)}):res.c});}
 /* point at a given distance (px) along a polyline, or null if the line is shorter */
 function along(pts,dist){for(let i=0;i+1<pts.length;i++){const a=pts[i],c=pts[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);
@@ -1063,8 +1067,8 @@ function driveLong(n,b,skip,R){const g=G[n],P=g.pin,par=H18[n-1][0],rt=[b,...g.l
     return R("drive",T,L,{club:nm,e,pw:Math.round(L/e*100)},{left:r});}
   return null;}
 /* BASE RULE (12 Nov 2026), break 90/100, par 4 and 5: plan from the green back to the tee.
-   The last shot into the green is a full swing (wedges 80-95%, never a half swing; other clubs 80-95%) with a club this break allows into the green.
-   Tee shot (90-100%) and, on a par 5 or a long par 4, one layup (80-95%) are placed so that this approach is left.
+   The last shot into the green is a full swing (90-95%, never a half swing) with a club this break allows into the green.
+   Tee shot (90-100%) and, on a par 5 or a long par 4, one layup (90-95%) are placed so that this approach is left.
    Every shot uses a club no longer than the shot before. Fewest shots to the green first, then the shortest club into the green. */
 function planBack(n,b,skip,ST,R,tee,maxc,plan){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];
@@ -1179,7 +1183,7 @@ function advise0(n,b,recover,skip,maxc){
     for(let i=0;i+1<rt.length;i++){const A=rt[i],B=rt[i+1],L=dm(g,A[0],A[1],B[0],B[1]),ux=(B[0]-A[0])/(L*g.scale||1),uy=(B[1]-A[1])/(L*g.scale||1);
       for(let m=0;m<=L;m+=4)for(const o of [0,-8,8,-16,16]){const x=A[0]+(B[0]-A[0])*m/(L||1)-uy*o*g.scale,y=A[1]+(B[1]-A[1])*m/(L||1)+ux*o*g.scale;cands.push([x,y,Math.abs(o)]);}}
     /* Easy Zone 10-90 m (6 Dec 2026): a layup may land anywhere 10-90 m from the pin, as close as is safe. A spot that leaves a full
-       swing into the green (80-95%, clear line) comes first; a spot that leaves only a chip or half pitch is the fallback. */
+       swing into the green (90-95%, clear line) comes first; a spot that leaves only a chip or half pitch is the fallback. */
     for(let r=10;r<=ZONE;r+=4)for(let a=-50;a<=50;a+=10){const a0=Math.atan2(b[1]-P[1],b[0]-P[0])+a*Math.PI/180;cands.push([P[0]+Math.cos(a0)*r*g.scale,P[1]+Math.sin(a0)*r*g.scale,Math.abs(a)/5]);}
     let best=null;const zoneNow=left<=1;
     for(const pass of [0,1])if(!best&&(pass===0||wetAhead))for(const [x,y,off] of cands){const T=[x,y];if(y<g.top||y>g.bot||onGreen(n,T))continue;const r=dm(g,x,y,P[0],P[1]),dl=dm(g,b[0],b[1],x,y);if(dl<40||r>=D-15)continue;
@@ -1432,10 +1436,12 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
   const cands=[],add=(kind,T,e,nm)=>{const dl=dm(g,b[0],b[1],T[0],T[1]);cands.push({kind,T,e,nm,dl});};
   for(const[nm,e] of cl){if(e+C.adj>app)continue;const lo=atTee?.9:WEDGE.test(nm)?WFULL:MINPW,hi=atTee?1:MAXP;if(DC>=e*lo&&DC<=e*hi&&shotClear(g,b,GT,e)&&!(atTee&&treeRun(g,b,GT,35)>=6))add("green",GT,e,nm);}   // at the centre of the green
   if(!(atTee&&par===3)){const rt=[b,...g.land.filter(q=>dm(g,q[0],q[1],P[0],P[1])<D-20&&dm(g,b[0],b[1],q[0],q[1])>20),P];
-    for(const[nm,e] of cl)if(atTee||e+C.adj<=lay)for(const fr of atTee?[.95,1]:[.85,.95]){const Ld=e*fr,T0=along(rt,Ld*g.scale);if(!T0)continue;   // along the hole
+    for(const[nm,e] of cl)if(atTee||e+C.adj<=lay)for(const fr of atTee?[.95,1]:[.85,.9,.95]){const Ld=e*fr,T0=along(rt,Ld*g.scale);if(!T0)continue;   // along the hole
       const T1=along(rt,(Ld+2)*g.scale)||T0,ll=Math.hypot(T1[0]-T0[0],T1[1]-T0[1])||1,px=-(T1[1]-T0[1])/ll,py=(T1[0]-T0[0])/ll;
       for(const o of [0,-10,10,-20,20]){const T=[T0[0]+px*o*g.scale,T0[1]+py*o*g.scale];if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T)||dm(g,T[0],T[1],P[0],P[1])<10)continue;
-        const dl=dm(g,b[0],b[1],T[0],T[1]);if(dl>e*(atTee?1:MAXP)||dl<e*(atTee?.85:MINPW)||!shotClear(g,b,T,e)||atTee&&treeRun(g,b,T,35)>=6)continue;add(atTee?"tee":"layup",T,e,nm);}}
+        const dl=dm(g,b[0],b[1],T[0],T[1]);
+        if(!atTee){const c=clubPick(dl,lay,new Set([...(skip||[]),"DRIVER"]));if(c&&shotClear(g,b,T,c.e))add("layup",T,c.e,c.club);continue;}   // the spot first, then the club that reaches it with a 90%+ swing
+        if(dl>e||dl<e*.9||!shotClear(g,b,T,e)||treeRun(g,b,T,35)>=6)continue;add("tee",T,e,nm);}}
     if(!atTee){const a0=Math.atan2(b[1]-P[1],b[0]-P[0]),sk=new Set([...(skip||[]),"DRIVER"]);   // into the Easy Zone and just outside it
       for(const rr of [30,45,60,75,90,110,130])if(rr<D-25)for(const ang of [-24,-12,0,12,24]){const t=a0+ang*Math.PI/180,T=[P[0]+Math.cos(t)*rr*g.scale,P[1]+Math.sin(t)*rr*g.scale];
         if(T[1]<g.top||T[1]>g.bot||onGreen(n,T)||codeAt(g,T[0],T[1])||inTrees(n,T))continue;const c=clubPick(dm(g,b[0],b[1],T[0],T[1]),lay,sk);if(!c||!shotClear(g,b,T,c.e))continue;add("layup",T,c.e,c.club);}}}
@@ -1449,6 +1455,11 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
   if(best&&(best.ev<ev0-EV.margin||soft.length&&r0.c&&HARD.includes(r0.c.club)&&!HARD.includes(best.nm))){const c={club:best.nm,e:best.e,pw:Math.round(best.dl/best.e*100)},R=(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D},x||{});
     out=best.kind==="green"?R("green",GT,DC,c,{ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)}):best.kind==="tee"?R("tee",best.T,best.dl,c,{plan:g.land.length?1:0,ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)})
       :R("layup",best.T,best.dl,c,{left:Math.round(dm(g,best.T[0],best.T[1],P[0],P[1])),ev:+best.ev.toFixed(2),ev0:+ev0.toFixed(2)});}
+  /* rule (15 Dec 2026, Pondok Cabe 18: driver to just behind a clump, then LW 48 m with 294 m left): a tee spot that leaves the next shot
+     boxed in (under 75 m with more than 150 m to go) gives way to the best tee spot that does not */
+  if(atTee&&par>3&&out.kind==="tee"){const boxed=(T,nm)=>{if(dm(g,T[0],T[1],P[0],P[1])<=150)return false;const ez=ezAhead;ezAhead=1;const r=adviseAfter(n,T,false,pattern().bench,nm,true,b);ezAhead=ez;return r.kind==="punch"||r.kind==="none"||r.d<75;};
+    if(boxed(out.T,out.c.club)){const x=pool.filter(x=>x.kind==="tee").sort((p,q)=>p.ev-q.ev).slice(0,15).find(x=>!boxed(x.T,x.nm));
+      if(x)out={kind:"tee",T:x.T,d:x.dl,c:{club:x.nm,e:x.e,pw:Math.round(x.dl/x.e*100)},D,plan:g.land.length?1:0,ev:+x.ev.toFixed(2),ev0:+ev0.toFixed(2)};}}
   EVC.set(key,out);return out;}
 /* elevation (DEMNAS, 12 Nov 2026): a target higher than the ball plays about 1 m longer per metre of rise, lower plays shorter.
    The club is re-picked for that distance when the change is 2 m or more, at most one club longer or shorter. */
