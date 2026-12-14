@@ -1512,6 +1512,12 @@ function shotRisk(n,b,X,Y,r,club){const g=G[n];if(!r||r.short||!r.d||r.d<30)retu
     if(x<0||x>1080||y<g.top||y>g.bot){w++;continue;}if(onGreen(n,[x,y]))continue;const cd=codeAt(g,x,y);if(cd===2)w++;else if(cd===1||inTrees(n,[x,y]))s++;}
   const cr=crSel?crSel-C.adj:0,pw=cr?r.d/cr:1;
   return w>=4||pw>1.08?"hi":w>0||s>N*.1||pw>1||pw<.8?"mid":"lo";}
+/* what a miss oval touches (15 Dec 2026, Pondok Cabe 2): the warning looks at the whole oval, not only at the landing spot,
+   plus 8 m around it (a full swing; less for a short one): the oval is an average, and a ball that stays straight lands at AIM, beside it. Two map cells or more count. */
+function ovalRisk(n,o){const g=G[n],a=-o.deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),mg=Math.min(8*g.scale,o.ry*.5),rx=o.rx+mg,ry=o.ry+mg,R=Math.max(rx,ry),N=[0,0,0];
+  for(let y=o.c[1]-R;y<=o.c[1]+R;y+=CELL)for(let x=o.c[0]-R;x<=o.c[0]+R;x+=CELL){const X=(Math.floor(x/CELL)+.5)*CELL,Y=g.top+(Math.floor((y-g.top)/CELL)+.5)*CELL,dx=X-o.c[0],dy=Y-o.c[1],c=codeAt(g,X,Y);
+    if(c&&((dx*ca-dy*sa)/rx)**2+((dx*sa+dy*ca)/ry)**2<=1)N[c]++;}
+  return N[2]>1?N[1]>1?"risiko air + bunker":"risiko air":N[1]>1?"risiko bunker":"";}
 const fs=px=>' style="font-size:'+zx(px)+'px"';
 /* radar: hairline rings around the pin, only between ball and pin; far away (over 150 m) only every 100 m */
 /* Easy Zone on the map (1 Dec 2026): the 90 m circle around the pin, shaded, with a label; Easy Zone button turns it off (parkutut-ez-v1, this phone) */
@@ -1753,22 +1759,22 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   if(sim&&simPlan.pts.length)h+=simDraw(n,b);
   else if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
     let end=rec.T;const used=[[X-60*Z,Y-40*Z,120*Z,190*Z]];   // label boxes taken (the first: ring and badge of this shot), so follow-up labels do not stack
-    const planLabel=(o,k,r)=>{const t1=clubName(r.c.club),t2=ordShot(k)+" · "+m0(r.d)+" m",w=(Math.max(t1.length*19,t2.length*15)+26)*Z,H=82*Z,gap=Math.max(o.rx,o.ry)*.8+12*Z;let best=null;   // big enough to read at a glance: club first, then shot and distance
+    const planLabel=(o,k,r,wr)=>{const t1=clubName(r.c.club),t2=ordShot(k)+" · "+m0(r.d)+" m",w=(Math.max(t1.length*19,t2.length*15,wr.length*13.5)+26)*Z,H=(wr?112:82)*Z,gap=Math.max(o.rx,o.ry)*.8+12*Z;let best=null;   // big enough to read at a glance: club first, then shot and distance
       for(let dy=0;dy<8&&!best;dy++)for(const sg of dy?[1,-1]:[1])for(const sd of [-1,1]){const x=sd<0?o.c[0]-gap-w:o.c[0]+gap,y=o.c[1]-H/2+sg*dy*30*Z;
         if(!best&&x>VB[0]&&x+w<VB[0]+VB[2]&&y>VB[1]+4*Z&&!used.some(u=>x<u[0]+u[2]&&x+w>u[0]&&y<u[1]+u[3]&&y+H>u[1]))best=[x,y,sd];}
       if(!best)return;used.push([best[0],best[1],w,H]);const mx=(best[0]+w/2).toFixed(1),ex=best[2]<0?best[0]+w:best[0];
       labs+='<line x1="'+ex.toFixed(1)+'" y1="'+(best[1]+H/2).toFixed(1)+'" x2="'+r.T[0].toFixed(1)+'" y2="'+r.T[1].toFixed(1)+'" stroke="#123a4f" stroke-width="'+zx(3)+'"/><rect x="'+best[0].toFixed(1)+'" y="'+best[1].toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+H.toFixed(1)+'" rx="'+zx(14)+'" fill="#fff" stroke="#123a4f" stroke-width="'+zx(4)+'"/>'+
-        '<text class="ovc"'+fs(38)+' x="'+mx+'" y="'+(best[1]+27*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f">'+t1+'</text><text class="ovc"'+fs(29)+' x="'+mx+'" y="'+(best[1]+60*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#0b5e8a">'+t2+'</text>';};
+        '<text class="ovc"'+fs(38)+' x="'+mx+'" y="'+(best[1]+27*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f">'+t1+'</text><text class="ovc"'+fs(29)+' x="'+mx+'" y="'+(best[1]+60*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#0b5e8a">'+t2+'</text>'+(wr?'<text class="ovc"'+fs(27)+' x="'+mx+'" y="'+(best[1]+90*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#c8372d">'+wr+'</text>':'');};
     const done=strokes(peek(n));let k=done+1;
     /* every shot of the plan shows its miss oval (14 Dec 2026): the whole hole, tee to green, is read once on the tee without touching the phone */
     const ovalOf=(a,T,lie)=>{const D=dm(g,a[0],a[1],T[0],T[1]),o=missOval(a,T,D,lie);let f=1;if(D<73){const R73=missOval(a,T,73,lie).R;f=(1.5+(R73-1.5)*D/73)/o.R;}   // under 73 m the miss shrinks toward the hole, as in evShot()
       return Object.assign({},o,{c:[T[0]+(o.c[0]-T[0])*f,T[1]+(o.c[1]-T[1])*f],rx:o.rx*f,ry:o.ry*f});};
-    const ovalSvg=o=>{const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
-      return E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';};
+    const ovalSvg=(o,wr)=>{const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
+      return E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="'+(wr?"#c8372d":"#0b5e8a")+'" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';};
     const toGreen=(rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50;
-    if(!toGreen&&!rec.short)h+=ovalSvg(ovalOf(b,rec.T,lieNow(n,b)));
+    let wr0="";if(!toGreen&&!rec.short){const o=ovalOf(b,rec.T,lieNow(n,b));wr0=ovalRisk(n,o);h+=ovalSvg(o,wr0);}
     (tdrag&&tdrag.quick?[]:nextShots(n,rec.T,rec.own?null:clubSel||rec.c&&rec.c.club,done===0,b)).forEach(({a,r})=>{const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
-      const o=ovalOf(a,r.T,"fairway");h+=ovalSvg(o);if(r.c)planLabel(o,k,r);
+      const o=ovalOf(a,r.T,"fairway"),wr=ovalRisk(n,o);h+=ovalSvg(o,wr);if(r.c)planLabel(o,k,r,wr);
       h+='<path d="'+q.d+'" fill="none" stroke="#123a4f" stroke-opacity=".35" stroke-width="'+zx(6)+'" stroke-linecap="round"/><path d="'+q.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(14)+' '+zx(10)+'" stroke-linecap="round"/>';
       if(Math.hypot(r.T[0]-P[0],r.T[1]-P[1])/g.scale>=5)h+='<circle cx="'+r.T[0]+'" cy="'+r.T[1]+'" r="'+zx(14)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(7)+' '+zx(5)+'"/>';
     });
@@ -1779,9 +1785,9 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
     if(SHAPES[shape].k)h+='<text class="rgi"'+fs(20)+' x="'+c.aim[0].toFixed(1)+'" y="'+(c.aim[1]-(Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3?24:40)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(6)+'" paint-order="stroke">AIM</text>';
     if(toGreen){const cr=rec.c&&carryOf(rec.c.club),D=clubSel&&cr&&!rec.manual?rec.d*carryOf(clubSel)/cr:rec.d,
         T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],lie=lieNow(n,b),o=missOval(b,T2,D,lie);
-      h+=ovalSvg(o);
+      wr0=ovalRisk(n,o);h+=ovalSvg(o,wr0);
       h+=
-        (rec.warn?'':'<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>');}
+        (rec.warn||wr0?'':'<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>');}
     h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="#fff" fill-opacity=".85" stroke="#ffc400" stroke-width="'+zx(7)+'"/><path transform="translate('+X.toFixed(1)+' '+Y.toFixed(1)+') scale('+Z.toFixed(3)+')" d="M0-17L6-9H-6ZM0 17L6 9H-6ZM-17 0L-9-6V6ZM17 0L9-6V6Z" fill="#123a4f"/>';
     const dz=elevationChange(n,b);
     /* distance badge (4 Dec 2026): a round badge on the ball's path just short of the landing ring, bigger numbers, and an outline
@@ -1794,7 +1800,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
       '<text y="'+(dz?-8:-4)+'" text-anchor="middle" dominant-baseline="central" class="ovt" style="font-size:'+(m0(rec.d).length>3?34:42)+'px" fill="#123a4f">'+m0(rec.d)+'</text>'+
       '<text y="'+(dz?22:24)+'" text-anchor="middle" dominant-baseline="central" class="ovc" style="font-size:17px" fill="#123a4f">'+(dz?(dz>0?"↑":"↓")+Math.abs(dz)+" m":"m")+'</text></g>';
     if(ct)h+='<text class="ovc"'+fs(26)+' x="'+Math.min(VB[0]+VB[2]-(6+ct.length*7)*Z,Math.max(VB[0]+(6+ct.length*7)*Z,bx)).toFixed(1)+'" y="'+(by+(BR+20)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+ct+'</text>';
-    if(rec.warn)h+='<text class="ovc"'+fs(26)+' x="'+bx.toFixed(1)+'" y="'+(by+(BR+50)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#c8372d" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+rec.warn+'</text>';
+    const wt=rec.warn||wr0;if(wt)h+='<text class="ovc"'+fs(26)+' x="'+bx.toFixed(1)+'" y="'+(by+(BR+50)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#c8372d" stroke="#fff" stroke-width="'+zx(7)+'" paint-order="stroke">'+wt+'</text>';
     grab='<g class="tgth" fill="#fff" fill-opacity="0" style="cursor:grab;touch-action:none"><circle cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+zx(84)+'"/><circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+zx(70)+'"/></g>';}
   const TE=teeOf(n);
   if(teeI>0){   // blue / red: placed from the scorecard, measured from the white tee along the line of play; the white tee stays marked as the reference
