@@ -1715,31 +1715,43 @@ function simDraw(n,b){const g=G[n],P=g.pin,pts=simPlan.pts,done=strokes(peek(n))
   return h;}
 function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   const zoomed=zoomOverride==null?D<=150:zoomOverride,land=rec&&rec.kind!=="putt"?[rec.T]:[];
-  const FB=fullBox(n);if(manualVB)setView(manualVB,true);else if(sim)setView(FB);else if(!zoomed&&land.length&&zoomOverride==null){const T=land[0],L=dm(g,T[0],T[1],P[0],P[1])||1,k=Math.min(1,40/L);   // a long shot (14 Nov 2026): zoom a little toward the landing spot, 40 m past it still in view
+  const FB=fullBox(n);if(manualVB)setView(manualVB,true);else if(sim||strokes(peek(n))===0&&zoomOverride==null)setView(FB);else if(!zoomed&&land.length&&zoomOverride==null){const T=land[0],L=dm(g,T[0],T[1],P[0],P[1])||1,k=Math.min(1,40/L);   // a long shot (14 Nov 2026): zoom a little toward the landing spot, 40 m past it still in view
     setView(viewFor(g,[b,[b[0],b[1]+45*g.scale],T,[T[0]+(P[0]-T[0])*k,T[1]+(P[1]-T[1])*k]],FB,FB[3]*.7));}
   else setView(zoomed?viewFor(g,(D>150?[b]:[b,P]).concat(land),FB):FB);   // far away a manual zoom frames ball and landing
   $("zoomBtn").setAttribute("aria-pressed",zoomOverride!=null||!!manualVB);$("zoomBtn").textContent=zoomed||manualVB?"Zoom out":"Zoom";
   drawTerrain(n,g);
-  let h=rings(n,g,D);
+  let h=rings(n,g,D),labs="";   // labs: labels of the follow-up shots, drawn last
   if(sim&&(!simPlan||simPlan.n!==n||simPlan.b!==b.join()))simPlan=simBuild(n,b);
   if(sim&&simPlan.pts.length)h+=simDraw(n,b);
   else if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
-    let end=rec.T;const used=[[X,Y-14*Z],[X,Y+34*Z]];   // label spots taken, so follow-up labels do not stack
+    let end=rec.T;const used=[[X-60*Z,Y-40*Z,120*Z,190*Z]];   // label boxes taken (the first: ring and badge of this shot), so follow-up labels do not stack
+    const planLabel=(o,k,r)=>{const t1=clubName(r.c.club),t2=ordShot(k)+" · "+m0(r.d)+" m",w=(Math.max(t1.length*19,t2.length*15)+26)*Z,H=82*Z,gap=Math.max(o.rx,o.ry)*.8+12*Z;let best=null;   // big enough to read at a glance: club first, then shot and distance
+      for(let dy=0;dy<8&&!best;dy++)for(const sg of dy?[1,-1]:[1])for(const sd of [-1,1]){const x=sd<0?o.c[0]-gap-w:o.c[0]+gap,y=o.c[1]-H/2+sg*dy*30*Z;
+        if(!best&&x>VB[0]&&x+w<VB[0]+VB[2]&&y>VB[1]+4*Z&&!used.some(u=>x<u[0]+u[2]&&x+w>u[0]&&y<u[1]+u[3]&&y+H>u[1]))best=[x,y,sd];}
+      if(!best)return;used.push([best[0],best[1],w,H]);const mx=(best[0]+w/2).toFixed(1),ex=best[2]<0?best[0]+w:best[0];
+      labs+='<line x1="'+ex.toFixed(1)+'" y1="'+(best[1]+H/2).toFixed(1)+'" x2="'+r.T[0].toFixed(1)+'" y2="'+r.T[1].toFixed(1)+'" stroke="#123a4f" stroke-width="'+zx(3)+'"/><rect x="'+best[0].toFixed(1)+'" y="'+best[1].toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+H.toFixed(1)+'" rx="'+zx(14)+'" fill="#fff" stroke="#123a4f" stroke-width="'+zx(4)+'"/>'+
+        '<text class="ovc"'+fs(38)+' x="'+mx+'" y="'+(best[1]+27*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f">'+t1+'</text><text class="ovc"'+fs(29)+' x="'+mx+'" y="'+(best[1]+60*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#0b5e8a">'+t2+'</text>';};
     const done=strokes(peek(n));let k=done+1;
+    /* every shot of the plan shows its miss oval (14 Dec 2026): the whole hole, tee to green, is read once on the tee without touching the phone */
+    const ovalOf=(a,T,lie)=>{const D=dm(g,a[0],a[1],T[0],T[1]),o=missOval(a,T,D,lie);let f=1;if(D<73){const R73=missOval(a,T,73,lie).R;f=(1.5+(R73-1.5)*D/73)/o.R;}   // under 73 m the miss shrinks toward the hole, as in evShot()
+      return Object.assign({},o,{c:[T[0]+(o.c[0]-T[0])*f,T[1]+(o.c[1]-T[1])*f],rx:o.rx*f,ry:o.ry*f});};
+    const ovalSvg=o=>{const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
+      return E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';};
+    const toGreen=(rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50;
+    if(!toGreen&&!rec.short)h+=ovalSvg(ovalOf(b,rec.T,lieNow(n,b)));
     nextShots(n,rec.T,clubSel||rec.c&&rec.c.club,done===0,b).forEach(({a,r})=>{const q=bend(a,r.T);end=r.T;k++;   // planned follow-up: thin dashed yellow
+      const o=ovalOf(a,r.T,"fairway");h+=ovalSvg(o);if(r.c)planLabel(o,k,r);
       h+='<path d="'+q.d+'" fill="none" stroke="#123a4f" stroke-opacity=".35" stroke-width="'+zx(6)+'" stroke-linecap="round"/><path d="'+q.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(14)+' '+zx(10)+'" stroke-linecap="round"/>';
       if(Math.hypot(r.T[0]-P[0],r.T[1]-P[1])/g.scale>=5)h+='<circle cx="'+r.T[0]+'" cy="'+r.T[1]+'" r="'+zx(14)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(7)+' '+zx(5)+'"/>';
-      let ly=r.T[1];while(used.some(u=>Math.abs(u[0]-r.T[0])<260*Z&&Math.abs(u[1]-ly)<30*Z))ly-=30*Z;used.push([r.T[0],ly]);
-      h+=thinLabel(r.T[0],ly,ordShot(k)+" · "+m0(r.d)+" m"+(clubTxt(r.c)?" · "+clubTxt(r.c):""));});
+    });
     if(Math.hypot(P[0]-end[0],P[1]-end[1])/g.scale>=5){   // no plan reaches the hole: thin line with what is left
       h+='<line x1="'+end[0]+'" y1="'+end[1]+'" x2="'+P[0]+'" y2="'+P[1]+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(12)+' '+zx(9)+'"/>';
       h+=thinLabel((end[0]+P[0])/2,(end[1]+P[1])/2,m0(dm(g,end[0],end[1],P[0],P[1]))+" m");}
     if(SHAPES[shape].k&&Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3)h+='<line x1="'+b[0]+'" y1="'+b[1]+'" x2="'+c.aim[0].toFixed(1)+'" y2="'+c.aim[1].toFixed(1)+'" stroke="#fff" stroke-width="'+zx(3)+'" stroke-dasharray="'+zx(4)+' '+zx(8)+'" stroke-linecap="round"/><circle cx="'+c.aim[0].toFixed(1)+'" cy="'+c.aim[1].toFixed(1)+'" r="'+zx(11)+'" fill="none" stroke="#fff" stroke-width="'+zx(4)+'"/>';   // start line: aim here
     if(SHAPES[shape].k)h+='<text class="rgi"'+fs(20)+' x="'+c.aim[0].toFixed(1)+'" y="'+(c.aim[1]-(Math.hypot(c.aim[0]-X,c.aim[1]-Y)>3?24:40)*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(6)+'" paint-order="stroke">AIM</text>';
-    if((rec.kind==="green"||dm(g,X,Y,P[0],P[1])<25)&&!rec.short&&rec.d>=50){const cr=rec.c&&carryOf(rec.c.club),D=clubSel&&cr&&!rec.manual?rec.d*carryOf(clubSel)/cr:rec.d,
+    if(toGreen){const cr=rec.c&&carryOf(rec.c.club),D=clubSel&&cr&&!rec.manual?rec.d*carryOf(clubSel)/cr:rec.d,
         T2=[b[0]+(X-b[0])*D/rec.d,b[1]+(Y-b[1])*D/rec.d],lie=lieNow(n,b),o=missOval(b,T2,D,lie);
-      {const E='<ellipse cx="'+o.c[0].toFixed(1)+'" cy="'+o.c[1].toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" transform="rotate('+o.deg.toFixed(1)+' '+o.c[0].toFixed(1)+' '+o.c[1].toFixed(1)+')" ';
-        h+=E+'fill="rgba(25,195,204,.18)" stroke="#fff" stroke-width="'+zx(7)+'"/>'+E+'fill="none" stroke="#0b5e8a" stroke-width="'+zx(3.5)+'" stroke-dasharray="'+zx(10)+' '+zx(7)+'"/>';}
+      h+=ovalSvg(o);
       h+=
         '<text class="rgi"'+fs(17)+' x="'+o.c[0].toFixed(1)+'" y="'+(o.c[1]+Math.max(o.rx,o.ry)+16*Z).toFixed(1)+'" text-anchor="middle" dominant-baseline="central" fill="#123a4f" stroke="#fff" stroke-width="'+zx(5)+'" paint-order="stroke">miss HCP '+o.H+' · ±'+m0(o.R)+' m'+(lie==="rough"||lie==="bunker"?' · '+lie:'')+(clubSel?' · '+clubName(clubSel):'')+'</text>';}
     h+='<path d="'+c.d+'" fill="none" stroke="#fff" stroke-width="'+zx(10)+'" stroke-linecap="round"/><path d="'+c.d+'" fill="none" stroke="#ffc400" stroke-width="'+zx(6)+'" stroke-linecap="round"/><circle cx="'+X+'" cy="'+Y+'" r="'+zx(26)+'" fill="none" stroke="#ffc400" stroke-width="'+zx(7)+'"/>';
@@ -1766,7 +1778,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   h+='<g transform="translate('+P[0]+' '+P[1]+') scale('+Z.toFixed(3)+')"><ellipse rx="11" ry="5" fill="#000" fill-opacity=".45"/><line y2="-58" stroke="#123a4f" stroke-width="4"/><path d="M0-58L32-47L0-36Z" fill="#d2142d"/></g>';   // flag
   h+='<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+zx(22)+'" fill="#fff" stroke="#123a4f" stroke-width="'+zx(6)+'"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+zx(9)+'" fill="#d2142d"/>';
   const hn=peek(n),onDone=hn.on&&hn.on<=strokes(hn)&&hn.putts==null;
-  h+=slopeArrow(n)+terrainLabels(n);
+  h+=slopeArrow(n)+terrainLabels(n)+labs;
   placeCat();
   ov.innerHTML=h;placeGreen(n,!SHOW_ON||sim?"":!!rec&&rec.kind!=="putt"?"ask":onDone?"done":"");}
 /* reset and tips take turns in one line of the info box, 5 s each */
