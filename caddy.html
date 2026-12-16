@@ -1251,7 +1251,7 @@ function advise0(n,b,recover,skip,maxc){
     const tp=top||bag()[0],e=tp[1]-C.adj,t=Math.min(1,e/d),T2=[b[0]+(T[0]-b[0])*t,b[1]+(T[1]-b[1])*t];
     return onSafeSide(n,b,R("tee",T2,e*t,{club:tp[0],e,pw:100},plan));}}
   skip=new Set([...(skip||[]),"DRIVER"]);   // off the tee there is no driver
-  const GT=GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]);
+  const GT=D>60?greenAim(n)||P:GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]);
   const SHORT=Math.max(50,...wedgeFull().map(w=>w[0]).concat([0]).filter(x=>x>0).slice(-1));   // shortest full wedge (bag is sorted long to short)
   if(D<=SHORT){const sand=codeAt(g,b[0],b[1])===1,fb=frontBack(n,b),clear=frontClear(g,b,P,D),edge=fb?fb.f:0;
     // chip & run when the way in is clear and the ball is near the green: 7 iron when there is a lot of green to roll on, else 8 iron
@@ -1383,7 +1383,7 @@ function advise0(n,b,recover,skip,maxc){
 /* simple shot first (15 Dec 2026, round simulation at Pondok Cabe): from 70 m out the middle of the green when a club reaches it, else the longest
    club (no driver, 3W or 4 iron) full along the hole. It saves 1-2 strokes a round against laying up short of it, also when trees always stop the ball.
    Only with a clear line and landing, no water near it with more than a 7 iron, and not after a bad shot, from sand or from the trees: those keep the plan below. */
-function simpleShot(n,b,recover,skip){const g=G[n],P=g.pin,GT=GC[n]||P,TE=teeOf(n),D=dm(g,b[0],b[1],P[0],P[1]),DC=dm(g,b[0],b[1],GT[0],GT[1]);
+function simpleShot(n,b,recover,skip){const g=G[n],P=g.pin,GT=greenAim(n)||P,TE=teeOf(n),D=dm(g,b[0],b[1],P[0],P[1]),DC=dm(g,b[0],b[1],GT[0],GT[1]);
   if(!EV.mode||evQuiet||recover||D<70||dm(g,b[0],b[1],TE[0],TE[1])<15||codeAt(g,b[0],b[1])||inTrees(n,b)||onGreen(n,b))return null;
   const sk=new Set(["DRIVER",...HARD,...(skip||[])]),top=bag().find(([nm])=>!sk.has(nm));if(!top)return null;const M=top[1]-C.adj;let c,T,kind="green";
   if(DC<=M){T=GT;c=clubPick(DC,1e9,sk);}
@@ -1446,7 +1446,7 @@ function evPick(n,b,r0,recover,skip){if(!EV.mode||evQuiet||!r0||r0.kind==="putt"
   if(atTee?EV.mode<2:r0.short&&r0.kind!=="punch")return r0;   // chips and pitches keep their own rules
   const H=HCP(),key=[n,BRK,H,EV.mode,teeI,shape,bag().map(c=>c[1]).join(),typeof FW[n],b.map(Math.round),r0.kind,r0.c&&r0.c.club,r0.T.map(Math.round),recover?1:0,terrain?1:0,skip?[...skip].join():""].join("|");
   if(EVC.has(key))return EVC.get(key);if(EVC.size>4000)EVC.clear();
-  const D=dm(g,b[0],b[1],P[0],P[1]),GT=GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]),h=H/18,Vb=evBase(D,h);
+  const D=dm(g,b[0],b[1],P[0],P[1]),GT=D>60?greenAim(n)||P:GC[n]||P,DC=dm(g,b[0],b[1],GT[0],GT[1]),h=H/18,Vb=evBase(D,h);
   const lie=atTee?"tee":codeAt(g,b[0],b[1])===1?"bunker":inTrees(n,b)||fwAt(n,b[0],b[1])===false?"rough":"fairway";
   const lim=recover?(carryOf("7 IRON")||140):1e9,ST=STRAT[BRK]||STRAT[90],tsk=atTee?teeSkipOf(n,ST,H18[n-1][1]>=ST.attackSI):[],cl=bag().filter(([nm,c])=>c<=lim&&!(skip&&skip.has(nm))&&(atTee?!tsk.includes(nm):nm!=="DRIVER")).map(([nm,c])=>[nm,c-C.adj]),lay=Math.min(lim,capOf(ST.layMax)),si=H18[n-1][1],app=atTee?1e9:si<=8&&strokes(peek(n))+ezAhead+1<par-1?0:Math.min(lim,capOf(si>=ST.attackSI&&!recover&&ST.appAttack?ST.appAttack:frontClear(g,b,P,D)?ST.appClear:ST.appGuard));   // off the tee: only the clubs the break allows (driver always, except par 3)   // lay, app (9 Dec 2026, Pondok Cabe): a layup keeps the break's longest layup club and a shot at the green its approach club (none on a hard hole before its turn), as advise() does
   const cands=[],add=(kind,T,e,nm)=>{const dl=dm(g,b[0],b[1],T[0],T[1]);cands.push({kind,T,e,nm,dl});};
@@ -1531,6 +1531,36 @@ function ovalRisk(n,o){const g=G[n],a=-o.deg*Math.PI/180,ca=Math.cos(a),sa=Math.
     if(c&&((dx*ca-dy*sa)/rx)**2+((dx*sa+dy*ca)/ry)**2<=1)N[c]++;}
   return N[2]>1?N[1]>1?"risiko air + bunker":"risiko air":N[1]>1?"risiko bunker":"";}
 const fs=px=>' style="font-size:'+zx(px)+'px"';
+/* green quadrants (16 Dec 2026): the green split in four as seen from the approach (front/back, left/right). Each quarter looks at the
+   12 m just off the green: water, or trees with sand, a miss there is nearly a sure double bogey (red); sand or trees, a bogey at best (yellow);
+   grass only, a safe miss (green). Info only: it does not move the caddy's target. */
+const GQ={},GQW=12;
+function greenQuads(n){if(GQ[n])return GQ[n];const g=G[n],c=GC[n],poly=GREEN[n];if(!c||!poly)return null;const f=FW[n],ready=!!f&&typeof f!=="string";
+  const A=[teeOf(n),...g.land].filter(q=>dm(g,q[0],q[1],c[0],c[1])>=40).pop()||teeOf(n),L=Math.hypot(c[0]-A[0],c[1]-A[1])||1,u=[(c[0]-A[0])/L,(c[1]-A[1])/L],r=[-u[1],u[0]];
+  const R=poly.reduce((a,p)=>a+Math.hypot(p[0]-c[0],p[1]-c[1]),0)/poly.length,RO=R+GQW*g.scale,Q=[0,1,2,3].map(()=>({n:0,w:0,b:0,t:0}));
+  for(let y=c[1]-RO;y<=c[1]+RO;y+=CELL)for(let x=c[0]-RO;x<=c[0]+RO;x+=CELL){const dx=x-c[0],dy=y-c[1];if(dx*dx+dy*dy>RO*RO||inPoly(poly,[x,y]))continue;
+    const fw=dx*u[0]+dy*u[1],sd=dx*r[0]+dy*r[1],q=(fw>=0?0:2)+(sd>=0?0:1),k=codeAt(g,x,y),o=Q[q];   // 0 back-right, 1 back-left, 2 front-right, 3 front-left
+    o.n++;if(k===2)o.w++;else if(k===1)o.b++;else if(ready&&inTrees(n,[x,y]))o.t++;}
+  const out=Q.map(o=>{const N=o.n||1,w=o.w/N,b=o.b/N,t=o.t/N,why=[w>=.08?"air":"",b>=.12?"bunker":"",t>=.12?"pohon":""].filter(Boolean);
+    return{lv:w>=.08||t>=.3||b>=.12&&t>=.12?2:b>=.12||t>=.12?1:0,why};});
+  const res={c,u,r,R,RO,q:out};if(ready)GQ[n]=res;return res;}
+function quadSvg(n){const Gq=greenQuads(n);if(!Gq)return"";const{c,u,R,q}=Gq,RR=R+5*G[n].scale,a0=Math.atan2(u[1],u[0]),COL=["#2e9e4f","#ffc400","#d2142d"];
+  const pt=(a,rr)=>(c[0]+Math.cos(a)*rr).toFixed(1)+" "+(c[1]+Math.sin(a)*rr).toFixed(1);let h="";
+  [[0,0],[1,3],[2,2],[3,1]].forEach(([k,qi])=>{const s=a0+k*Math.PI/2,e=s+Math.PI/2,o=q[qi];   // sweep: back-right, front-right, front-left, back-left
+    h+='<path d="M'+c[0].toFixed(1)+' '+c[1].toFixed(1)+'L'+pt(s,RR)+'A'+RR.toFixed(1)+' '+RR.toFixed(1)+' 0 0 1 '+pt(e,RR)+'Z" fill="'+COL[o.lv]+'" fill-opacity=".45" stroke="#fff" stroke-width="'+zx(3)+'"/>';});
+  return'<g class="gquad" pointer-events="none">'+h+'<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="'+RR.toFixed(1)+'" fill="none" stroke="#fff" stroke-width="'+zx(4)+'"/></g>';}
+/* aim at the safe quarter, not the flag (16 Dec 2026, Coach Will video 3): a full shot at the green aims up to 25% of the green's radius (tested against 40%: 25% was never worse)
+   away from the red quarters and toward the green ones, and a little long when the back is not red (amateurs come up short).
+   Stays inside the green; chips and putts still go at the centre or the pin. */
+function greenAim(n){const Gq=greenQuads(n),c=GC[n];if(!Gq)return c;const{u,r,R,q}=Gq,W=[1,0,-1.5],D=[[1,1],[1,-1],[-1,1],[-1,-1]];let vx=0,vy=0;
+  q.forEach((o,i)=>{const w=W[o.lv],f=D[i][0],s=D[i][1];vx+=w*(f*u[0]+s*r[0])/Math.SQRT2;vy+=w*(f*u[1]+s*r[1])/Math.SQRT2;});
+  if(q[0].lv<2&&q[1].lv<2){vx+=.5*u[0];vy+=.5*u[1];}const L=Math.hypot(vx,vy);if(L<.3)return c;
+  for(let k=.25;k>.05;k/=2){const T=[c[0]+vx/L*k*R,c[1]+vy/L*k*R];if(inPoly(GREEN[n],T))return T;}return c;}
+/* the same in words for the info box: where to miss and where not to */
+function quadText(n){const Gq=greenQuads(n);if(!Gq)return"";const NM=["kanan-belakang","kiri-belakang","kanan-depan","kiri-depan"],
+    side=ix=>({"01":"belakang","23":"depan","02":"kanan","13":"kiri","0123":"semua sisi"})[ix.join("")]||ix.map(i=>NM[i]).join(", "),
+    by=lv=>Gq.q.map((o,i)=>o.lv===lv?i:-1).filter(i=>i>=0),ok=by(0),red=by(2),why=[...new Set(red.flatMap(i=>Gq.q[i].why))].join(", ");
+  return'<div class="tline"><b>Green:</b> '+(ok.length?'aman '+side(ok):'tidak ada sisi yang benar-benar aman')+(red.length?' · <span class="warn">jangan '+side(red)+(why?' ('+why+')':'')+'</span>':'')+'</div>';}
 /* radar: hairline rings around the pin, only between ball and pin; far away (over 150 m) only every 100 m */
 /* Easy Zone on the map (1 Dec 2026): the 90 m circle around the pin, shaded, with a label; Easy Zone button turns it off (parkutut-ez-v1, this phone) */
 let EZON=true;try{EZON=localStorage.getItem("parkutut-ez-v1")!=="off";}catch(e){}
@@ -1785,7 +1815,7 @@ function drawMap(n,b){const g=G[n],P=g.pin,D=dm(g,b[0],b[1],P[0],P[1]);
   else setView(zoomed?viewFor(g,(D>150?[b]:[b,P]).concat(land),FB):FB);   // far away a manual zoom frames ball and landing
   $("zoomBtn").setAttribute("aria-pressed",zoomOverride!=null||!!manualVB);$("zoomBtn").textContent=zoomed||manualVB?"Zoom out":"Zoom";
   drawTerrain(n,g);
-  let h=rings(n,g,D),labs="",grab="";   // labs: labels of the follow-up shots, drawn last; grab: the touch area that drags this shot's target
+  let h=rings(n,g,D)+quadSvg(n),labs="",grab="";   // labs: labels of the follow-up shots, drawn last; grab: the touch area that drags this shot's target
   if(sim&&(!simPlan||simPlan.n!==n||simPlan.b!==b.join()))simPlan=simBuild(n,b);
   if(sim&&simPlan.pts.length)h+=simDraw(n,b);
   else if(rec&&rec.kind!=="putt"){const X=rec.T[0],Y=rec.T[1],AF=aimFor(n,b,rec.T),c=AF.c;
@@ -1875,6 +1905,10 @@ const TRIVIA=[
  ["mitos","\"Golf bukan olahraga berat.\" <b class=f>Fakta:</b> jalan kaki 18 hole sekitar 8–10 km dan bisa membakar lebih dari 1.000 kalori."],
  ["fakta","Pemanasan 2 menit sebelum tee off: putar bahu, putar pinggang, ayunkan dua stik pelan-pelan. Tee shot pertama jadi lebih lancar."],
  ["fakta","Tarik napas 4 hitungan, buang 6 hitungan sebelum memukul. Napas panjang menurunkan tegang dan tempo ayunan jadi lebih stabil."],
+ ["fakta","Putt jauh: pikirkan kecepatan dulu, garis belakangan. Bola yang berhenti sejajar lubang, meleset 1 m kiri atau kanan, tetap gampang 2 putt."],
+ ["fakta","Putt 50 cm pun tetap 1 pukulan. Jangan ditap sambil jalan: ambil 3 detik, lihat garis, pukul seperti putt 1 m."],
+ ["fakta","Ragu antara dua stik ke green? Ambil yang tidak harus kena sempurna. Kalau kena bersih paling lewat sedikit, kalau kurang bagus tetap sampai."],
+ ["fakta","Di sekitar green dengan lie tipis, kurangi loft: putter, 8 iron atau hybrid digulirkan biasanya lebih dekat daripada lob wedge."],
  ["fakta","Pilih target kecil (pohon, bendera, atap), bukan \"fairway\" secara umum. Target kecil membuat miss juga lebih kecil."],
  ["data","Rata-rata jarak bola ke pin dari 60–90 m: dari fairway 12,3 m, dari rough 14,1 m, dari bunker 17,1 m. Main ke fairway dulu, approach-nya jadi lebih dekat. <small>(Shot Scope)</small>"],
  ["data","Dari fairway 60–90 m, handicap 2 rata-rata berhenti 8 m dari pin, handicap 14 sekitar 12 m, handicap 26 sekitar 16 m. Untuk handicap tinggi, mendarat di green sudah bagus. <small>(Shot Scope)</small>"],
@@ -2148,6 +2182,8 @@ function render(){bubbleHTML="";resHTML="";catTip="";
     rec=aimGap(n,b,adviseAfter(n,b,recover,pat.bench,prev&&!prev.tg&&prev.c,h.log.length===1&&prev===h.log[0],prev&&prev===last&&!recover?prev.b:null));
     /* v2 (16 Nov 2026): on the tee of a par 4 or 5 the player picks the tee club: Safe (the plan for this break) or Agresif
        (the longest club that still lands safely, found by driveLong). Shown only when Agresif is a longer club. */
+    /* after a double bogey or worse (16 Dec 2026, Coach Will video 3): the next tee starts calm, and where the tee offers Safe, Safe is picked first */
+    const pH=n>1?peek(n-1):null,pS=pH&&holeScore(pH),cool=!h.log.length&&pS!=null&&pS>=H18[n-2][0]+2;
     let teeOpt="";
     if(!h.log.length&&hd[0]>=4&&rec.c&&rec.kind!=="putt"&&dm(g,b[0],b[1],teeOf(n)[0],teeOf(n)[1])<15){
       const D0=dm(g,b[0],b[1],g.pin[0],g.pin[1]),dr=driveLong(n,b,pat.bench,(kind,T,d,c,x)=>Object.assign({kind,T,d,c,D:D0},x||{}));
@@ -2163,7 +2199,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
       else{let alt=null,sk=new Set([...(pat.bench||[]),...bag().filter(c=>carryOf(c[0])>=carryOf(rec.c.club)).map(c=>c[0])]);
         for(let i=0;i<4;i++){const r=aimGap(n,b,adviseAfter(n,b,false,sk));if(!r||!r.c||r.kind==="putt"||carryOf(r.c.club)>=carryOf(rec.c.club))break;if(!alt)alt=r;else if(carryOf(r.c.club)<.75*carryOf(rec.c.club))break;   // not shorter than 3/4 of the plan's club
           if(shotRisk(n,b,r.T[0],r.T[1],r,r.c.club)==="lo"){alt=r;break;}bag().filter(c=>carryOf(c[0])>=carryOf(r.c.club)).forEach(c=>sk.add(c[0]));}
-        if(alt){const pl=rec,on=!!h.sf;if(on)rec=alt;
+        if(alt){const pl=rec,on=h.sf==null?cool&&carryOf(alt.c.club)>=.75*carryOf(pl.c.club):!!h.sf;if(on)rec=alt;
           teeOpt='<div class="teeopt" role="group" aria-label="Pilih stik tee off">'+[["Safe",alt,1],["Agresif",pl,0]].map(([t,r,v])=>'<button type="button" data-act="teesafe" data-v="'+v+'" aria-pressed="'+(on===!!v)+'">'+t+'<small>'+clubName(scClub(r))+' · '+m0(r.d)+' m</small></button>').join("")+'</div>';}}}
     ownPts=[];{const t=sim?null:tgtOf(n,h,b);if(t&&rec.kind!=="putt"){const sug=rec;if(t.T)rec=ownRec(n,b,t.T);ownPts=t.pts||[];
         const own='<button type="button" aria-pressed="true">Pilihanmu<small>'+clubName(scClub(rec))+' · '+m0(rec.d)+' m</small></button>';
@@ -2192,7 +2228,7 @@ function render(){bubbleHTML="";resHTML="";catTip="";
         :'<button class="recbtn" data-act="record" type="button"'+(h.prov&&h.log.length>h.prov.i+1?" disabled":"")+' aria-label="Record '+shotName(s)+': '+(picked?pickName():"Straight")+'"><span class="ballname">'+shotName(s)+'</span><small'+(picked?"":' class="good"')+'>'+(picked?pickName():"Straight")+'</small></button>')+'</div><!--IN--></div></div>';
     bubbleHTML='<div class="aim">'+(putt?"<b>Target 2 putt.</b> Atur jarak dulu, garis belakangan.":aimText(n,b,rec,pat))+'</div>';
     {const c=checks(n,h),D=dm(g,b[0],b[1],g.pin[0],g.pin[1]);
-      bubbleHTML='<div class="tline zone"><b>'+(c.at==null?'Jarak ke Easy Zone: '+m0(Math.max(0,D-ZONE))+' m</b>':'Easy Zone '+mark(c.z1)+' · ≤3 swing:</b> sisa '+Math.max(0,c.at+3-s)+' swing, chip on lalu 2 putt.')+'</div>'+bubbleHTML;}
+      bubbleHTML='<div class="tline zone"><b>'+(c.at==null?'Jarak ke Easy Zone: '+m0(Math.max(0,D-ZONE))+' m</b>':'Easy Zone '+mark(c.z1)+' · ≤3 swing:</b> sisa '+Math.max(0,c.at+3-s)+' swing, chip on lalu 2 putt.')+'</div>'+(cool?'<div class="tline"><b>Hole baru.</b> Yang tadi sudah lewat. Tarik napas 4, buang 6, lalu ayun biasa, jangan dipukul sekeras mungkin.</div>':'')+quadText(n)+bubbleHTML;}
     if(sim)html+='<div class="simnote">Ketuk peta untuk mencoba posisi bola. Skor ronde tetap sama.</div>';
     /* shot status as a ring around the ball (29 Nov 2026), right-handed: draw left, fade right, topping above, grounded below,
        penalties in the corners. The ball in the middle records the shot; with nothing picked it records Straight. */
